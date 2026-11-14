@@ -1,0 +1,38 @@
+maintainer="halhadus <eneshakans45@proton.me>"
+pkgname=firmware-samsung-gtanotexlwifi
+pkgver=1
+pkgrel=0
+pkgdesc="QCA9377 and MFC firmware for Samsung SM-P580"
+url="https://github.com/Exynos7870-labs/samsung_gtanotexlwifikx_dump"
+arch="aarch64"
+license="proprietary"
+options="!check !strip !archcheck !spdx !tracedeps pmb:cross-native"
+source="
+	bdwlan30.bin::https://raw.githubusercontent.com/Exynos7870-labs/samsung_gtanotexlwifikx_dump/5eb24d166df949fe77ae122b882b200527af7e12/system/etc/firmware/bdwlan30.bin
+	nvm_tlv_tf_1.1.bin::https://raw.githubusercontent.com/Exynos7870-labs/samsung_gtanotexlwifikx_dump/5eb24d166df949fe77ae122b882b200527af7e12/system/etc/firmware/nvm_tlv_tf_1.1.bin
+	rampatch_tlv_tf_1.1.tlv::https://raw.githubusercontent.com/Exynos7870-labs/samsung_gtanotexlwifikx_dump/5eb24d166df949fe77ae122b882b200527af7e12/system/etc/firmware/rampatch_tlv_tf_1.1.tlv
+	mfc_fw.bin::https://raw.githubusercontent.com/Exynos7870-labs/samsung_gtanotexlwifikx_dump/5eb24d166df949fe77ae122b882b200527af7e12/system/vendor/firmware/mfc_fw.bin
+	firmware-sdio-5.bin::https://gitlab.com/kernel-firmware/linux-firmware/-/raw/d7904d5b07a9e2c4cdd9f8b2c5a5faa9c6e665cf/ath10k/QCA9377/hw1.0/firmware-sdio-5.bin
+	notice_ath10k_firmware-sdio-5.txt::https://gitlab.com/kernel-firmware/linux-firmware/-/raw/d7904d5b07a9e2c4cdd9f8b2c5a5faa9c6e665cf/ath10k/QCA9377/hw1.0/notice_ath10k_firmware-sdio-5.txt
+"
+builddir="$srcdir"
+
+package() {
+	# Keep only the native SDIO executable and P580 board data; the generic
+	# ath10k bundle also includes unrelated board-2.bin data.
+	install -Dm644 firmware-sdio-5.bin "$pkgdir/usr/lib/firmware/ath10k/QCA9377/hw1.0/firmware-sdio-5.bin"
+	install -Dm644 bdwlan30.bin "$pkgdir/usr/lib/firmware/ath10k/QCA9377/hw1.0/board.bin"
+	install -Dm644 nvm_tlv_tf_1.1.bin "$pkgdir/usr/lib/firmware/qca/nvm_00230302.bin"
+	install -Dm644 rampatch_tlv_tf_1.1.tlv "$pkgdir/usr/lib/firmware/qca/rampatch_00230302.bin"
+	install -Dm644 mfc_fw.bin "$pkgdir/usr/lib/firmware/s5p-mfc-v10.fw"
+	install -Dm644 notice_ath10k_firmware-sdio-5.txt "$pkgdir/usr/share/licenses/$pkgname/notice_ath10k_firmware-sdio-5.txt"
+}
+
+sha512sums="
+59ccf0c12479147f659236f2f20617070cb17ceffcbf48414f64240b1e56dadadb88010997428fca04a2027e7f0d7975c7e21616390ed455790754ad5018809d  bdwlan30.bin
+02b4438a610dd37e3e1c16d344643548ab6472bec63900ef847539ee3c5cf3dc5593250ae1eee66011196dfa4f4106b6a3954e64edfb279c2e3b1c7eda591cc0  nvm_tlv_tf_1.1.bin
+89b5215bb83776b13abe5d846e1a885ed6537f6ac9871195306d4a1acc2c19c34e788749deab4ae28421d266e1d934bf9811475e3687ae4512af6cde69a07270  rampatch_tlv_tf_1.1.tlv
+1aef3df174f07204e59d099242cb2d0ad63d957583723bd9423be5d316c2aa426e9136bfedde8d3b3080b99fb608e6ffce9ca4f419080b79f9bf00732ec99d57  mfc_fw.bin
+4552d3511108476c8840dfe7d67ced69930aa1eb997d7ce17723595ce3a99134810e5c14bcc762635de5ef9f7b0edc775aad0a0297854664447aeaca66150af8  firmware-sdio-5.bin
+3e5f68864946cca0810bb10e47c19904f0fed6f88a417019753cd71fb86032261eede85be41b375ca7a8813ff2c19b9a7e8fcd9c3e80351d93a96a1a293d3c5d  notice_ath10k_firmware-sdio-5.txt
+"

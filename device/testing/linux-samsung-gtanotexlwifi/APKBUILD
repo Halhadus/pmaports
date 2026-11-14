@@ -1,0 +1,327 @@
+# Kernel config based on the P580 mainline port.
+maintainer="halhadus <eneshakans45@proton.me>"
+pkgname=linux-samsung-gtanotexlwifi
+pkgver=7.3.4
+pkgrel=0
+pkgdesc="Mainline-based kernel for Samsung Galaxy Tab A 10.1 with S Pen"
+arch="aarch64"
+_carch="arm64"
+_flavor="samsung-gtanotexlwifi"
+url="https://github.com/Halhadus/p580-nura"
+license="GPL-2.0-only"
+options="!strip !check !tracedeps pmb:cross-native"
+makedepends="bc bison elfutils-dev flex openssl-dev pahole perl postmarketos-installkernel python3 zstd"
+_config="config-samsung-gtanotexlwifi.aarch64"
+source="
+	linux-7.3.4.tar.xz::https://cdn.kernel.org/pub/linux/kernel/v7.x/linux-7.3.4.tar.xz
+	config-samsung-gtanotexlwifi.aarch64
+	0001-input-stmfts-support-the-fts8-generation.patch
+	0002-power-supply-add-silicon-mitus-sm5703-fuel-gauge-driver.patch
+	0003-mfd-sm5703-add-silicon-mitus-sm5703-pmic-core.patch
+	0004-power-supply-add-silicon-mitus-sm5703-charger.patch
+	0005-iio-adc-exynos-adc-make-the-result-register-offset-a-variant-property.patch
+	0006-dt-bindings-iio-adc-samsung-add-exynos7870-adc.patch
+	0007-iio-adc-exynos-adc-add-support-for-the-exynos7870-adc.patch
+	0008-extcon-sm5502-resolve-coalesced-attach-detach-from-the-hardware-state.patch
+	0009-extcon-sm5502-identify-chargers-reported-in-dev-type3.patch
+	0010-extcon-sm5502-clear-the-previous-cable-when-the-type-changes.patch
+	0011-extcon-sm5502-add-support-for-charging-downstream-ports.patch
+	0012-extcon-sm5502-set-the-detection-timing-at-probe.patch
+	0013-extcon-sm5502-re-run-detection-for-a-cable-present-at-boot.patch
+	0014-drm-panel-himax-hx8279-fix-goa-even-timing-using-odd-values.patch
+	0015-drm-panel-himax-hx8279-fix-loop-variable-shadowing-in-digital-gamma.patch
+	0016-drm-panel-himax-hx8279-allow-a-goa-config-with-no-clr-programming.patch
+	0017-drm-panel-himax-hx8279-allow-skipping-individual-goa-mux-entries.patch
+	0018-drm-panel-himax-hx8279-add-remaining-page-0-module-registers.patch
+	0019-drm-panel-himax-hx8279-add-page-3-goa-0xe7-and-page-5-eotp-control.patch
+	0020-drm-panel-himax-hx8279-reset-the-cached-page-on-power-off.patch
+	0021-drm-panel-himax-hx8279-support-the-driveric-internal-backlight.patch
+	0022-drm-panel-himax-hx8279-parametrise-the-power-up-sequence.patch
+	0023-drm-panel-himax-hx8279-add-the-boe-hx8279d-fitted-on-gtaxlwifi.patch
+	0024-drm-panel-himax-hx8279-require-the-dsi-host-to-be-enabled-before-prepare.patch
+	0025-drm-exynos-decon7-stop-the-block-before-resetting-it.patch
+	0026-drm-panel-himax-hx8279-leave-a-bootloader-enabled-panel-alone.patch
+	0027-drm-bridge-samsung-dsim-drop-the-hs-clock-request-on-teardown.patch
+	0028-drm-bridge-samsung-dsim-program-porches-in-pixels-on-exynos7870.patch
+	0029-drm-bridge-samsung-dsim-no-non-continuous-clock-on-exynos7870-video-mode.patch
+	0030-drm-panel-himax-hx8279-use-burst-video-mode-on-the-gtaxl-panel.patch
+	0031-drm-bridge-samsung-dsim-use-the-real-header-fifo-bits-on-exynos7870.patch
+	0032-drm-bridge-samsung-dsim-follow-the-vendor-sfr-standby-rules-on-exynos7870.patch
+	0033-drm-exynos-decon7-start-scanout-in-atomic-flush-after-the-pipeline-is-up.patch
+	0034-drm-bridge-samsung-dsim-serialize-host-transfers.patch
+	0035-drm-exynos-decon7-expose-the-third-hardware-window.patch
+	0036-arm64-dts-exynos7870-add-the-pmu-node.patch
+	0037-clk-samsung-exynos7870-make-the-g3d-pll-settable.patch
+	0038-clk-samsung-exynos7870-model-cmu-cpucl0-and-cmu-cpucl1.patch
+	0039-clk-samsung-clk-cpu-add-exynos7870-cpu-clock-layout.patch
+	0040-arm64-dts-exynos7870-add-the-cluster-clocks-to-cpu0-and-cpu4.patch
+	0041-thermal-exynos-add-exynos7870-tmu-support.patch
+	0042-arm64-dts-exynos7870-add-tmu-node-and-thermal-zones.patch
+	0043-mfd-exynos-lpass-add-exynos7870-variant.patch
+	0044-clk-samsung-exynos7870-aud-pll-is-fractional.patch
+	0045-asoc-samsung-add-s1402x-audio-mixer-driver.patch
+	0046-asoc-samsung-hook-up-s1402x-and-gtaxl-rt5659.patch
+	0047-asoc-samsung-add-gtaxl-rt5659-machine-driver.patch
+	0048-gpiolib-of-map-the-rt5659-vendor-prefixed-gpio-names.patch
+	0049-i2c-s3c2410-dump-controller-state-on-transfer-timeout.patch
+	0050-bluetooth-add-hci-quirk-broken-le-data-len-ext-and-set-it-for-qca-rome.patch
+	0051-drm-exynos-decon7-implement-per-window-blending.patch
+	0052-drm-exynos-decon7-program-blendcon-and-winchmap0-in-decon-init.patch
+	0053-drm-exynos-decon7-register-window-2-as-an-overlay.patch
+	0054-drm-exynos-decon7-report-decon-fifo-underruns.patch
+	0055-mmc-dw-mmc-cap-the-idmac-descriptor-own-bit-poll-to-1-ms.patch
+	0056-drm-bridge-samsung-dsim-abort-the-init-when-the-pll-fails-to-lock.patch
+	0057-phy-samsung-mipi-video-reset-the-exynos7870-dsim-phy-after-isolation.patch
+	0058-drm-bridge-samsung-dsim-wait-for-the-reset-release-before-the-pll-setup.patch
+	0059-drm-bridge-samsung-dsim-fix-use-after-free-of-a-timed-out-transfer.patch
+	0060-drm-bridge-samsung-dsim-give-the-pll-lock-poll-real-time-and-report-it.patch
+	0061-drm-panel-himax-hx8279-set-reset-and-enable-as-outputs-before-toggling.patch
+	0062-drm-panel-himax-hx8279-follow-the-vendor-power-down-sequence.patch
+	0063-drm-panel-himax-hx8279-drop-the-supplies-in-the-vendor-order.patch
+	0064-drm-panel-himax-hx8279-write-the-gtaxl-page-3-as-the-vendor-does.patch
+	0065-drm-panel-himax-hx8279-configure-the-panel-with-its-display-off.patch
+	0066-drm-bridge-samsung-dsim-use-the-exynos7870-pll-operating-point.patch
+	0067-drm-exynos-decon7-disable-the-windows-across-suspend-and-resume.patch
+	0068-drm-bridge-samsung-dsim-do-not-reprogram-the-mode-on-exynos7870-enable.patch
+	0069-input-stmfts-allow-swapping-the-two-touch-key-codes.patch
+	0070-input-stmfts-allow-disabling-the-touch-keys.patch
+	0071-drm-exynos-release-the-old-framebuffers-when-the-flip-is-done.patch
+	0072-drm-crtc-do-not-bug-when-an-out-fence-is-signalled-while-it-is-named.patch
+	0073-phy-samsung-mipi-video-reset-the-exynos7870-csis-phys-after-isolation.patch
+	0074-media-samsung-add-the-exynos7870-csis-receiver-with-dma.patch
+	0075-media-i2c-add-a-driver-for-the-sk-hynix-sr259.patch
+	0076-arm64-dts-exynos7870-add-the-csis-receivers-and-the-isp-sysmmu.patch
+	0077-phy-samsung-mipi-video-exynos7870-csis1-needs-its-option-bit.patch
+	0078-media-i2c-add-samsung-s5k4h5yc-sensor-driver.patch
+	0079-media-i2c-dw9807-vcm-handle-the-vdd-supply.patch
+	0080-media-i2c-dw9807-vcm-do-not-fail-the-resume-on-an-absent-bus.patch
+	0081-media-i2c-dw9807-vcm-optional-smart-actuator-control.patch
+	0082-leds-flash-add-the-silicon-mitus-sm5703-flash-led-driver.patch
+	0083-media-s5p-mfc-support-the-exynos7870-mfc.patch
+	0084-arm64-dts-exynos7870-add-the-mfc-and-its-sysmmu.patch
+	0085-media-s5p-mfc-implement-try-decoder-cmd-try-encoder-cmd-dec-cmd-start.patch
+	0086-media-s5p-mfc-stateful-decoder-api-with-dmabuf-on-exynos7870.patch
+	0087-media-s5p-mfc-stateful-encoder-api-with-dmabuf-on-exynos7870.patch
+	0088-media-s5p-mfc-encoder-flush-and-rate-control-changes-while-encoding.patch
+	0089-media-i2c-dw9807-vcm-skip-the-ramp-down-when-the-bus-is-dead.patch
+	0090-clk-samsung-exynos7870-move-the-gpu-to-the-switch-clock-for-pll-changes.patch
+	0091-media-s5p-mfc-hevc-vp8-and-h-263-decoding-on-exynos7870.patch
+	0092-media-s5p-mfc-bare-vp8-frames-from-the-mfc-v10-encoder.patch
+	0093-media-s5p-mfc-bound-the-encoder-input-by-macroblocks-not-by-1080-lines.patch
+	0094-media-s5p-mfc-eight-contexts-instead-of-four.patch
+	0095-media-s5p-mfc-take-a-new-set-of-capture-buffers-while-decoding.patch
+	0096-mmc-dw-mmc-exynos-make-the-hs400-write-crc-status-timer-configurable.patch
+	0097-wifi-ath10k-sdio-keep-the-sdio-interrupt-as-a-wakeup-source-for-wowlan.patch
+	0098-mmc-dw-mmc-exynos-let-an-sdio-function-wake-the-system-from-s2idle.patch
+	0099-wifi-ath10k-support-scheduled-scan-with-the-nlo-offload.patch
+	0100-soc-samsung-exynos-pmu-prepare-cores-for-psci-power-down-on-exynos7870.patch
+	0101-arm64-dts-exynos7870-add-the-core-power-down-idle-state.patch
+	0102-arm64-dts-exynos7870-add-the-cpu-cluster-0-watchdog.patch
+	0103-wifi-ath10k-use-large-bmi-downloads-for-qca9377-sdio.patch
+	0104-bluetooth-hci-qca-hold-rts-and-drop-the-event-while-changing-rome-s-speed.patch
+	0105-cpuidle-psci-register-wfi-alone-able-to-take-suspend-to-idle.patch
+	0106-media-s5p-mfc-write-back-the-cpu-caches-of-dmabuf-bitstream-buffers.patch
+	0107-thermal-thermal-generic-adc-no-iio-channel-without-io-channel-cells.patch
+	0108-iio-light-cm3323-add-triggered-buffer-support.patch
+	0109-drm-bridge-samsung-dsim-keep-a-link-left-running-by-the-bootloader.patch
+	0110-drm-exynos-decon7-keep-scanning-out-the-bootloader-s-framebuffer.patch
+	0111-iommu-exynos-configure-the-sysmmu-in-bypass-before-enabling-it.patch
+	0112-iommu-exynos-write-the-zero-level-2-table-out-to-memory.patch
+	0113-iommu-exynos-wait-longer-for-the-block-and-report-a-failure.patch
+	0114-drm-panel-himax-hx8279-hold-a-handed-over-panel-s-supplies-from-probe.patch
+	0115-media-exynos7870-csis-number-the-frames-from-0.patch
+	0116-mmc-dw-mmc-let-implementations-enable-hs400-enhanced-strobe.patch
+	0117-mmc-dw-mmc-exynos-support-hs400-enhanced-strobe.patch
+	0118-mmc-core-let-a-host-use-hs400-only-with-enhanced-strobe.patch
+	0119-dt-bindings-mmc-exynos-dw-mshc-add-samsung-hs400-enhanced-strobe-only.patch
+	0120-mmc-dw-mmc-exynos-support-samsung-hs400-enhanced-strobe-only.patch
+	0121-extcon-sm5502-take-the-interrupt-trigger-from-the-firmware.patch
+	0122-extcon-sm5502-restore-the-configuration-after-a-chip-reset.patch
+	0123-extcon-sm5502-reset-the-chip-once-in-the-boot-time-re-detection.patch
+	0124-dt-bindings-leds-add-the-silicon-mitus-sm5703-flash-led.patch
+	0125-dt-bindings-mmc-exynos-dw-mshc-add-the-txdt-crc-timer-properties.patch
+	0126-dt-bindings-display-panel-himax-hx8279-add-the-gtaxl-panels.patch
+	0127-drm-panel-himax-hx8279-add-the-boe2-and-cpt-panels-of-gtaxl.patch
+	0130-asoc-samsung-gtaxl-rt5659-clock-i2s0-from-the-mi2s-clock.patch
+	0132-dt-bindings-mmc-exynos-dw-mshc-add-samsung-dw-mshc-hs200-timing.patch
+	0133-mmc-dw-mmc-exynos-support-samsung-dw-mshc-hs200-timing.patch
+	0134-dt-bindings-mmc-exynos-dw-mshc-add-samsung-hs400-ulp-mode.patch
+	0135-mmc-dw-mmc-exynos-support-the-hs400-ultra-low-power-mode.patch
+	0137-media-i2c-sr259-leave-the-frame-length-to-the-sensor.patch
+	0138-power-supply-sm5703-charger-enable-input-current-regulation.patch
+	1001-arm64-dts-add-sm-p580.patch
+	1002-drm-panel-add-sm-p580.patch
+	1003-arm64-dts-p580-add-ap-thermistor.patch
+	1004-media-i2c-preserve-camera-supply-order.patch
+	1005-arm64-dts-p580-add-panel-variants.patch
+"
+builddir="$srcdir/linux-$pkgver"
+
+prepare() {
+	default_prepare
+	cp "$srcdir/$_config" .config
+	make ARCH="$_carch" CC="${CC:-gcc}" olddefconfig
+}
+
+build() {
+	unset LDFLAGS
+	make ARCH="$_carch" CC="${CC:-gcc}" KBUILD_BUILD_VERSION="$((pkgrel + 1))-nura" Image vmlinuz.efi modules \
+		exynos/exynos7870-gtanotexlwifi.dtb exynos/exynos7870-gtanotexlwifi-boe-v2.dtb exynos/exynos7870-gtanotexlwifi-cpt.dtb
+}
+
+package() {
+	make ARCH="$_carch" INSTALL_MOD_PATH="$pkgdir/usr" INSTALL_MOD_STRIP=1 modules_install
+	rm -f "$pkgdir"/usr/lib/modules/*/build "$pkgdir"/usr/lib/modules/*/source
+	install -Dm644 arch/arm64/boot/Image "$pkgdir/boot/vmlinuz"
+	install -Dm644 arch/arm64/boot/vmlinuz.efi "$pkgdir/boot/vmlinuz.efi"
+	install -Dm644 System.map "$pkgdir/boot/System.map"
+	install -Dm644 .config "$pkgdir/boot/config"
+	install -Dm644 include/config/kernel.release "$pkgdir/usr/share/kernel/$_flavor/kernel.release"
+	for dtb in arch/arm64/boot/dts/exynos/exynos7870-gtanotexlwifi*.dtb; do
+		install -Dm644 "$dtb" "$pkgdir/boot/dtbs/exynos/${dtb##*/}"
+	done
+}
+
+sha512sums="
+db5508c3cf8b613b4680022eb785c036bcf8a5c952f8d0b2f3c2c7dc16779cf8bd954e0bca0b0b52451bac61430a687ae73205574f002f3b60de886640ebb9b0  linux-7.3.4.tar.xz
+8ba49b20d9f1ff5085a89c9a290966fa92096f2e2384986b35e3ffd14a6362c22018f471f60bdbec0d4f42cdc07024fdba76c5743977b1f9e4d27b8d84582859  config-samsung-gtanotexlwifi.aarch64
+d24e8b408466d835d57c579b521f182ebe2227bc8fa3a53984feb43baec55161a297ad66dd2acdf041c7ae014894a702f200003a72138a294186ebe4cdd86765  0001-input-stmfts-support-the-fts8-generation.patch
+900203dca85bc31f6c8748c6287e142aa74e2c63a26e7fc847cbb4bb95145254c62271b96d7b234b129ddec31e75c0042b02da78ca5ce9283682adb66e6c43e7  0002-power-supply-add-silicon-mitus-sm5703-fuel-gauge-driver.patch
+66471bfb665fefd8d747f559f44208be637cf1d137d8c4f6efd22d0fb3de570bbd976d815064db0425744a4cac8156e4cce8537138dcc0f97ca3942f89a82b26  0003-mfd-sm5703-add-silicon-mitus-sm5703-pmic-core.patch
+a41067fe75ee5ffed1ef834bfdb85d559cd4fc435c683459cf63e043c5486ae28890a31e021149c7001b5649244f711599d769ede02c82ccece119fc61ddae32  0004-power-supply-add-silicon-mitus-sm5703-charger.patch
+afe9bfcfb719c03fe0de5b1996bb543dfa366ebb9e5bcf5f2aee7c4248e842478f80337daeeaa33e49b0c0b9db646d105496d69ff6cd06fedcfae0f62b6cb61a  0005-iio-adc-exynos-adc-make-the-result-register-offset-a-variant-property.patch
+b7366739aba066afb6ada1034654b9225b3371c975423c03959a7e896fe8fb860ea6407296abe8c73fe354dd59c4ac4baccf77e4c0fdcca571a43ab5e34b7826  0006-dt-bindings-iio-adc-samsung-add-exynos7870-adc.patch
+6feb73149b576e604d84146638a7d771cef728acc92401bfb137105b8dcbf516b873d4399f4f0f007925090f0c9f2737e9bde45451a1dbd9cd0250902967c382  0007-iio-adc-exynos-adc-add-support-for-the-exynos7870-adc.patch
+e139f01f32e3cd5645a58095f34be3f08635a1cae189a4067bcd41c06e438cbfb5e579c6a233ae0836a0a1952dd5500df1e8916a1f5eb5ebf7a56556869f61a0  0008-extcon-sm5502-resolve-coalesced-attach-detach-from-the-hardware-state.patch
+521b200c0e4231ec6968267b57351a0b47818ad88a0ad2cbefc0c7f8e75a6ab1f7e53badbbc0311f092089cbd391897464023e6a02533db4da34168b6df3524a  0009-extcon-sm5502-identify-chargers-reported-in-dev-type3.patch
+a887c12cbc8631747a31513d1ab391b97a0037fc17ffe4ce690fada8ca01091dac2f145393ab849e3ee2f40c15ea16f799ef969c47c7badbce98d856edd891e8  0010-extcon-sm5502-clear-the-previous-cable-when-the-type-changes.patch
+fd30deca9d2812e7b64cb82ff152f9fc1f7c8aef5e4e2e702eaeb69224390472de15243a95e09839ec9391f7a24688128420f6115589cc1690aa8551b59d3f71  0011-extcon-sm5502-add-support-for-charging-downstream-ports.patch
+d60c2af64cee060da19b461a2856245d35ba489fc7b305fd050091ea6166469eada48891201090cc754abb1fded37f0e0901017cf3ada04e82ced7aed15ba329  0012-extcon-sm5502-set-the-detection-timing-at-probe.patch
+b73e0971ab7f180bf8a5e30222f467b2a041a1f503759586f37a70bf7a739fc6926d6675bc9bdc4b9f937c085dc96b18d3ccb25e5f248417565f032ed892a479  0013-extcon-sm5502-re-run-detection-for-a-cable-present-at-boot.patch
+bdc509dbab1fa7a60c1270d48d7211bc4001580e09fb0f12f9862a8cc85ea099a72254b6dbdfc242f9ce3d9c50ddf238a9263aab46790bcd242971ccda26ed87  0014-drm-panel-himax-hx8279-fix-goa-even-timing-using-odd-values.patch
+09ad82895921fe0b9e08087f5df4baf513560617caaedb049b2b47d861b0e1071a8dce723269356a39b2a5dd64227becc5cb2e2d92f114baf7936eb9dc8a52a8  0015-drm-panel-himax-hx8279-fix-loop-variable-shadowing-in-digital-gamma.patch
+9b3fc480e0a67bf6ecabb7f91582d4597a065e97eb3450b8f77c8dc0ceb9ba2a8f8bdd1cb70bfe690f48f17b3681ac29281ec5714d1fe226d7013fc15eefd63a  0016-drm-panel-himax-hx8279-allow-a-goa-config-with-no-clr-programming.patch
+98be14554d6cf539138d0ecb3fa362802b3b82409153da87d17199bf10d4b691b7121f9e78d7fe6e15a42807044145b2bc893f01d6f8e49a6d70a4a0a67e43ba  0017-drm-panel-himax-hx8279-allow-skipping-individual-goa-mux-entries.patch
+f070eefbd57b8c79ca78744dba88ce7b981ebbd188afd68619cf185681ccb825141f217adac3fa3c0eb9fb949fab318f1ffb0bdaf7aed18d2a302f47643bdb1f  0018-drm-panel-himax-hx8279-add-remaining-page-0-module-registers.patch
+4ce5f2d8afe8e2485a4b866ce243f543a34d5400876ab1634002c716a8edd498ec1deb774728c4916c949c34883e0cc4a2e4fb71cc3202199d15bf7972a8be00  0019-drm-panel-himax-hx8279-add-page-3-goa-0xe7-and-page-5-eotp-control.patch
+35b721ff60d10f12080cc3150ba64997bc1fa724960a1bafc43f651baac66ec375e64d67832e29604a6e336b15be7f2db76ad231d58196270adf64eb5bcdc9be  0020-drm-panel-himax-hx8279-reset-the-cached-page-on-power-off.patch
+544c78c09c67d1c257da07837c5b37b6c65f3d849a6518d0895d78ecef2bdbfbf12e3f71091ae4cc512a99462f8c17e3d1246db382ab911d1f002cd91bc73271  0021-drm-panel-himax-hx8279-support-the-driveric-internal-backlight.patch
+5cc97bbbb1b7906093c6f68cfbc2386ec80c80c3ba8123159a6b4ee6081f4ff1cce0f9bacdda63b76c8c0924e4d3eefe6e6650ce5f08f8a70a1b4d7bf2ccd205  0022-drm-panel-himax-hx8279-parametrise-the-power-up-sequence.patch
+e5716fba438d2464687e9fe21352223e53aaf038b2e761f148a8e752fb79a6566f0257ac2f2248b04930eb66763a5ba9cb9b07cfd0932540391a76689d56682a  0023-drm-panel-himax-hx8279-add-the-boe-hx8279d-fitted-on-gtaxlwifi.patch
+d3d4a1ff1a1301b01235ca79727e962e800603005e2bc1e5885f2a7a9d0e9f0d45e94f11e69f98dbfc58c02c64844d553f50628db1cfb391ce42df2a3e55bf63  0024-drm-panel-himax-hx8279-require-the-dsi-host-to-be-enabled-before-prepare.patch
+77ac2dbf14a4ba10f0d5f874d22740dc8418de1958782ea4ac9b520f89ef0959c3160568ad7cf70a156c136f8e7c64471946e2d4b2dabe3b7543831a29c87771  0025-drm-exynos-decon7-stop-the-block-before-resetting-it.patch
+82a7774d744c80c8b6e8801a00ed3e65fb59e7df660ad018b2976c2afd020606427efd02b4101d76bbb3b032ce878580e6b3e1df8ace8ed4c7f22b3e40abf33e  0026-drm-panel-himax-hx8279-leave-a-bootloader-enabled-panel-alone.patch
+761ba9923a6ee892c67f80fd67bebd6a0201dc5be84c72b6545087418543c880430b13248162fbd87069eed474ed54d11052d1daf9cfe67d2d2d16b22dc96804  0027-drm-bridge-samsung-dsim-drop-the-hs-clock-request-on-teardown.patch
+c8d17f756f418cad144bafad37167960830357b56be49ea013eb8da30843eddd1dd60ffdfd95c5bd748b86575977ab4009a91a974cc18e9985d1d95222d02d14  0028-drm-bridge-samsung-dsim-program-porches-in-pixels-on-exynos7870.patch
+dc5c7ec2d8bbc681ae669238a5e6e0f07765425ac1d1ecd7cc78ed5e3b778be7bd09cb1d29a6d9231571ecac24490ba88639bc3dec9a7bf54f4d1cb32d50c7be  0029-drm-bridge-samsung-dsim-no-non-continuous-clock-on-exynos7870-video-mode.patch
+5c514477c106fee1dd45f33b6e3330c59ecaa8cecbe953629dbcd0a9f82cdbe14aae5bdc47b2dcdd4d81c7ad153cad914865ba127fa42006d3458817862d26e2  0030-drm-panel-himax-hx8279-use-burst-video-mode-on-the-gtaxl-panel.patch
+d7bc5539a3f63b0cdbe1bc1ec536015050f3e5f765c1d8b9b802c18da0a6678c2706a5773e4ccd6f360f3bac245bf88e85007efd56aa91ac03927de9c46bebf8  0031-drm-bridge-samsung-dsim-use-the-real-header-fifo-bits-on-exynos7870.patch
+7450482eff0a3ba17d41d9623fb4f2e8b27aba166251637e2e7265bc2f8a81e7ea36040b89707ba6331ada429b1f9dc717799f5db2f921d323a3dcf1edb96f71  0032-drm-bridge-samsung-dsim-follow-the-vendor-sfr-standby-rules-on-exynos7870.patch
+1eb9f0a3e464852b2c1e0beb5fd5e50ddfe0a78004f7e8d0a3343ff976e7a40530a6b8eeb37f28b698bee696bc5a263036813122c7553baca23078375f50310a  0033-drm-exynos-decon7-start-scanout-in-atomic-flush-after-the-pipeline-is-up.patch
+4a4c449f99fbbb39605be12a4c256df22ed82777daa389273f62b25cb211c09c01b2d9af39fbc9b72207f0624f880412bf0922195495d14bd90b2bc6766ed967  0034-drm-bridge-samsung-dsim-serialize-host-transfers.patch
+dff21953b6654d84257a783298dbd2bbb82a9b23e3b982969e81edb23218598f9d2688232f49e047fcc03461a98c86972eb0dcedd46cabbb32b3f89905b290c3  0035-drm-exynos-decon7-expose-the-third-hardware-window.patch
+4e58057b1386119364eba68e20490d3cc33ec56b1b9f79ca3ba7bdd09b303fd38fd7646089bf1641e4cc2e55c10e24f47a56b26eb977e147ef8bc28ba990b90a  0036-arm64-dts-exynos7870-add-the-pmu-node.patch
+fda0d08e181bfc6a35b86fe3211afd71391866ac5bad88e5eb9103de67ccae80d6fe5f4b4e6ac973f79510a0d8423fe909ae7f73c15f0e3fcf15af1edd33f763  0037-clk-samsung-exynos7870-make-the-g3d-pll-settable.patch
+736516528fc9b4e6372c17167b3f8a9ff2c68b6479f3f81aeba9df238757a9bca0dc744f64b826f78664033665a103cb614e54851174f2ec41333102e7d05cc1  0038-clk-samsung-exynos7870-model-cmu-cpucl0-and-cmu-cpucl1.patch
+f55db595bfc077df9c36534fefcff24abaf936ffd33565519112ebb5f595ccf2f2dee16295c25416438a6c34bd8c47d4f81e8e82a25495f7f1de7681f6629e71  0039-clk-samsung-clk-cpu-add-exynos7870-cpu-clock-layout.patch
+47a6ca24d6f2b65f00217fc062521302ec41e9de255833f2c28255a5438ab43cf4ed27ca3a96a13a68140a439d0bdfbd89596e90f3adb39210eff81c659604b4  0040-arm64-dts-exynos7870-add-the-cluster-clocks-to-cpu0-and-cpu4.patch
+aae6caeb5d1548142b5ed6d4ad7bc0b0e0554fcdbf622e99f64c70c967a6b46ab6fa78bf92129d607b2a4d3555c23c4a0eb597f6f47bb4dfbdf14f5a4bf113aa  0041-thermal-exynos-add-exynos7870-tmu-support.patch
+e581da236637528405626efc41f1d9139797d429a2d3b595516935d81af8916242dee4e2e1d2e4348c067e454cba0430fd63cf809a07af2ae36c3a46f41d2bbe  0042-arm64-dts-exynos7870-add-tmu-node-and-thermal-zones.patch
+56ae18c6be18424b1a34b45aeec52446e6f8b0de8116bafe5ef7cf550d0a375c32a523ccd7c5e0727520ed7dbe162297067395e0df735ba4a897d3ce322c8489  0043-mfd-exynos-lpass-add-exynos7870-variant.patch
+7351e308077efa50d89cd1c6b5e9a2ffa817a71c3390ebe4bc2a3ba472edcd8877756b9e3caa4212694b8cf053b8a19ac33208f6cf6297c5b2edc644192a2da6  0044-clk-samsung-exynos7870-aud-pll-is-fractional.patch
+551ee460daca21a6c0d85cc13329851ab960cfc1e5cc96cb29e277035e0669e9d5b1713e602944ecf0b2c755b256eeca7a0486ddc94b33dbc9bb07c20418ac2c  0045-asoc-samsung-add-s1402x-audio-mixer-driver.patch
+4d0f498179cd407dae55de58cd5c231e899793b821c4110a38b2e3654436bfacc273b4406048e3791d3ef1bf4114f65f5899ab59f054a462d0a14fbb2c2e613a  0046-asoc-samsung-hook-up-s1402x-and-gtaxl-rt5659.patch
+6db214f3a8845df434408f4515ce93b890700497cc98c75a05eb3ea23e979eedf3e955fca9bddb10121f697c0e5788440e63fbd486f85606e3a75ced321996f9  0047-asoc-samsung-add-gtaxl-rt5659-machine-driver.patch
+25e900935988af271bb28d627feeb1e6cacf6f046dce1e8603994f04a5efc1ef3fe93f7c06408088298f8183593caa5ae4bc2f302a0d1e1b1b4c37757cd93aed  0048-gpiolib-of-map-the-rt5659-vendor-prefixed-gpio-names.patch
+140ccf4a4abc7cb3be2bb5dc94bc8352a4899319a172dedb9d69f88c2584540e8d5b738edd97dacbd46bbdfb3e9264be67e78503144fe77c351bc00720190b91  0049-i2c-s3c2410-dump-controller-state-on-transfer-timeout.patch
+cfabb9c305698e77647b7095787106796eda71d0a5a75de30b092e57858cc7d20732380446169d74915ef252679e83cae91e366edd2af6f763c97d1b3c5025f2  0050-bluetooth-add-hci-quirk-broken-le-data-len-ext-and-set-it-for-qca-rome.patch
+6db62fce30ec884f898ca39260fa46d06ab7181728ece43f88990e5fb3dc4525e5d8484764f57cbcc129d44fdee685c5af51b743f2485bf42bd9796aaee1389e  0051-drm-exynos-decon7-implement-per-window-blending.patch
+a197e9b2c85853961265d033a6fd3f0c17bf56fe5745e105208a2bfda377d091afe89c5c79e8d3c0f3ded9538c9d0295c74c92bfb6517f35fca0fcf12dec885f  0052-drm-exynos-decon7-program-blendcon-and-winchmap0-in-decon-init.patch
+9a120044db64160139bb618ad92bc4ade4dd75bdfe33f30a50689ef353d9d66f8935fea07193ad1c0d8f5119436d79cbe04be49da42fc4a7bacbff0be5f036b9  0053-drm-exynos-decon7-register-window-2-as-an-overlay.patch
+7e9d54a5561b2dda9077c0e2db4b91204d09ef402ade8f8c5e8cb440d6afe98eae9fe4ead5106e9ead6936ee643871c42612205ca98cfad1d1028f7de96c8849  0054-drm-exynos-decon7-report-decon-fifo-underruns.patch
+b5edec528c198ccd0c621417fcfe25ac1af80aea5f0689340aad38f9c5109e42f0b2ff1e63c30f41a657902803f0ac0fca18c7394085c2ddc6c6257475d9a3a0  0055-mmc-dw-mmc-cap-the-idmac-descriptor-own-bit-poll-to-1-ms.patch
+6de5bcbde478fbcafd9f00c8dbfa987bd35c1ef5072dffb3363674ff1c12693116e35712c2d984e622a66ce0e4471eac1d6e23d868c2cd5894df741d80c5370b  0056-drm-bridge-samsung-dsim-abort-the-init-when-the-pll-fails-to-lock.patch
+a2930ecbe2c6ac487016c8c7a22a03a3327812796ff8e435ba282e974dde376c3284b58340316f0dfae1e88988a16d6a9294b22b69cc423ce9a9b285cdfca88b  0057-phy-samsung-mipi-video-reset-the-exynos7870-dsim-phy-after-isolation.patch
+829de36865bba464bff415c0e2e9185f6f22b7781645d2d38da5fb3419b8b0a60eac9f4a32ded722e82d0e3952d5a1468d2469bf43bd19d5fac4d9ebb9821756  0058-drm-bridge-samsung-dsim-wait-for-the-reset-release-before-the-pll-setup.patch
+588d6ed847f1001df9b3fd60da006cc3dcb67a7f7531fdadf1559e2c3a65c3ef7bfad3e245eeeee99632b725d71709ebea028e6a299927eca3e2626c73f48400  0059-drm-bridge-samsung-dsim-fix-use-after-free-of-a-timed-out-transfer.patch
+6dd60c1833bf4e6d3cc3e79bd4a6c54097743ff453a017b51c07ad4d3734d7291c55e412023580326e21b0e4b712f74cfe7df4bdbfea56027e26a0a9d3ec225d  0060-drm-bridge-samsung-dsim-give-the-pll-lock-poll-real-time-and-report-it.patch
+d3174e48adf9ea5e131263a15d32a65113433230e1dc62f526652cbbcd524d13daaf85eff47da30427ea393a2fe3c90252d7afba2fc68b810b15f7ee7d4e6f04  0061-drm-panel-himax-hx8279-set-reset-and-enable-as-outputs-before-toggling.patch
+f23c111359dcff2bdb8b94ffcb098a71bfb67e99f45a86e6ce2fac818d5e3db8d0fc5f7d11d987c96e5a61e2b6e15527220e9cfa9353ac52067364614b3d5513  0062-drm-panel-himax-hx8279-follow-the-vendor-power-down-sequence.patch
+1a625be1b9de2c9ecfe886cace72a9775fa6957bd442686a9e776531c6cd16c91d7554814f7007ca5e0c730395d5a538284e3bccab1bfd38f48b5b302ae46496  0063-drm-panel-himax-hx8279-drop-the-supplies-in-the-vendor-order.patch
+84c296f3e9c34d425a4dae3502a011e6f099bb788ff0ee2b62db76dd2927d11f13d079651c4893b2384d6d26a66b6219ddfe5a066a47e2e2017390acd7724727  0064-drm-panel-himax-hx8279-write-the-gtaxl-page-3-as-the-vendor-does.patch
+d974fd218dd5f69aa8d589890664705e34283d4855fddab525637a045b42755cf3656cd6e3178cfc5f821edf2d900d80019fd4f714512537dacdf662a5bb3275  0065-drm-panel-himax-hx8279-configure-the-panel-with-its-display-off.patch
+5de3f8a541ef908895c3b71816ec1e41dd22f5ed4808cd6382941880147ab9c888b125844d62ea5d8e37092d7f0e1646370c8c6c397f7eb5796d77a709851ede  0066-drm-bridge-samsung-dsim-use-the-exynos7870-pll-operating-point.patch
+e5d15bb4091e9325975816d033cc9b828c323fd31e9ecf09176b4cd94d1484466cd817af7ca1525ee51f1deb0a6ff321f6cc7fe3f79f9a7a4f06585c91533d01  0067-drm-exynos-decon7-disable-the-windows-across-suspend-and-resume.patch
+567d5f9245949d5a3ab0a182146ed89471d60a55bbe61e557fca33f2beff4a91080aa2c077cd63c6d103da87ac2cfb0da2fb0f797609f9f122523266101711e9  0068-drm-bridge-samsung-dsim-do-not-reprogram-the-mode-on-exynos7870-enable.patch
+34329a0c1e8b03dd89509d5b62812f1f6b800a456916fdb73369d08e60a3d34e21e95b32fa940c2f2659c2eab98a45a7ba302dcb4ff2a7a5080d068d277da64f  0069-input-stmfts-allow-swapping-the-two-touch-key-codes.patch
+8bc2da8b203970477c318f7e319edd842c0bf8178f73a53e9f699d1920868ef9f4639401c418db6d84f450785b24736758e6eb25481a894a5e9c895f52fa2e78  0070-input-stmfts-allow-disabling-the-touch-keys.patch
+57ec625fc28f0d037add117c180071a4c78de8fd3f6583c9f3a5472c2b7e8850c82b11b90226232d67b2af3adec05034fbbb17ffebdf836869ba1e2066dcb2be  0071-drm-exynos-release-the-old-framebuffers-when-the-flip-is-done.patch
+975a3e959810e4cd93f47de886e7fd4a287229b25e3dc886d6eed1c7940a9a01558079b9e3f87b5a7e5e53d1b5460465ba2289c08ae7ffcfc760171f72366943  0072-drm-crtc-do-not-bug-when-an-out-fence-is-signalled-while-it-is-named.patch
+baf84e842fcf02ff3020ba0bc77753bd94a20802e522760c8656df01eb0f461bc6692b7ae11601e28b8f18c89afef23f95293900a3e4e6ca07f096ab5a721906  0073-phy-samsung-mipi-video-reset-the-exynos7870-csis-phys-after-isolation.patch
+d3ac5539aea26eb69cc70d0ee42025b37c740b7c057f69a442e29783d3895911ca430e23ce7bb4b0c05031682fe1938106da8d69956ceb006148b534255b3713  0074-media-samsung-add-the-exynos7870-csis-receiver-with-dma.patch
+6fbfce91640f99347b5e346b26022577a3b02ef04a0aff81a8cb1738e45bcd3348e3a5b2a48ea148b13953eb5f3a8bd59d331999fc67d328870d39a7eb55c9a4  0075-media-i2c-add-a-driver-for-the-sk-hynix-sr259.patch
+bccfc523522c02ce83277d1ec36885982326ca336c7452ab71324abad640ec161aea46cf81218f39232a2041706f84d5acfd2a9ed5f03b312f1cafd666b35bc5  0076-arm64-dts-exynos7870-add-the-csis-receivers-and-the-isp-sysmmu.patch
+7707c9d9af85ae48ca44a206850a5601c339031400bba96b2583e083b9487637a25ffb3615307d833cc1fe5be09b2b9350d1000566ede74394a51cf14ae602a3  0077-phy-samsung-mipi-video-exynos7870-csis1-needs-its-option-bit.patch
+ab0e3aa1833a29bd939af932bd18f97467450fc87e8a05ea75959ed4fe49d888ece3ba59926fc67ca2ee9414d3c7fb113673b0033a55c9e5fed2b0fa36b909c4  0078-media-i2c-add-samsung-s5k4h5yc-sensor-driver.patch
+3288f4cf506b7ee434dcbe7655f169e952baf238887dc27eae2390b119242b44f1e955016d3be54d6a608d97ac26e3e2a891974cb1cbcbbadeed6f9a39fde4ef  0079-media-i2c-dw9807-vcm-handle-the-vdd-supply.patch
+619360bcd36baec15d8942d0d65c53eb75815d5572cb074f014b4b856abe82cebde911baf78fa0ff3097022789df3a9c46b9f55dc73ef14cbf9cd86e916df218  0080-media-i2c-dw9807-vcm-do-not-fail-the-resume-on-an-absent-bus.patch
+3f8cbdc5f3f7839e8c5a8e567614da5a4e85ffa38188c5a6cf959d5016bac7a665a113c90b7c8a6ddec0bb3ae08612890b21ec8767b711ec1028c8cdcd0598fe  0081-media-i2c-dw9807-vcm-optional-smart-actuator-control.patch
+a507faaeef0b7551be13e4dc70749750b27c038fd49eafb423cc9cfdc16eefbc909637887d0edb35dbe195675e8f185d939b1a15b745966ed5eb8b5edd5b50bf  0082-leds-flash-add-the-silicon-mitus-sm5703-flash-led-driver.patch
+b1495263779a575cb54015f92e87d4e7d6946da5a84290b39fefac219c67a6c20872698972c3ebf379a6c84725b88ce2bcf8575d31809f1db0dc8d24dcc97acb  0083-media-s5p-mfc-support-the-exynos7870-mfc.patch
+2542e62ee5cbfddaa22abf19c8fb48d24f5bee70bd2aec499917b2915469fb8c94e6e34510f8ba7414283f76928e1c80f68d9a15775d3c656d5aa869084ef5bf  0084-arm64-dts-exynos7870-add-the-mfc-and-its-sysmmu.patch
+7bf82469fc52854ac6bf8667c5f24bf40cba62b88cfbb3e23bf13577db472936bbe7e428d31189b5db3550130fd58bf6fc0e82340bdb2f6175a378d15af843cd  0085-media-s5p-mfc-implement-try-decoder-cmd-try-encoder-cmd-dec-cmd-start.patch
+3ff5242832d6103f4439802115ca9e77b6724ea195411e1edf79b54b5b0a1c63825301db50ac489d08c669ad08621c40aac6895d5b3d5ea3d03789365e48a91f  0086-media-s5p-mfc-stateful-decoder-api-with-dmabuf-on-exynos7870.patch
+3eb80f92b1e4b4a30edd248ffab3eba3a26ea8c633cccab0f3461ae5114f6e0d57d7a4376ba698b590d8e0220722d1d28b4b24104f117941be0bc14e377194ad  0087-media-s5p-mfc-stateful-encoder-api-with-dmabuf-on-exynos7870.patch
+a0216a11dfcfdfa27bcd10f98261b91c1675c59a9021f893177e6d7958bdb13798c5726494e8e61ce329a9930e4b95c61d365024df0712d8be00b76ccb0126e3  0088-media-s5p-mfc-encoder-flush-and-rate-control-changes-while-encoding.patch
+74d200cc777b30bf97aa5bf3142b468e1219bf7f3e7227773af0fb70c5954ab85402c1a7d570b4fc222821426ea6ab579c5ef48bf35fc9046ffc4ab2eab60885  0089-media-i2c-dw9807-vcm-skip-the-ramp-down-when-the-bus-is-dead.patch
+5a5443be2bf6318e806a376d184515e025a59d31092eb777819e5f4fe21bdec3f46d98c3269db988d212c6f9796e7adb85388590d510659cd9a2db2eb53fdb03  0090-clk-samsung-exynos7870-move-the-gpu-to-the-switch-clock-for-pll-changes.patch
+96c412d00e85cc01598e4519e78e688b3c42962d8426057c416eebb714178fcc1b643a95525e51c303fef11719fceaca80c129ea2a73bec6d72cd8f96fe39bbe  0091-media-s5p-mfc-hevc-vp8-and-h-263-decoding-on-exynos7870.patch
+664e6af8e9ddd4b2bf25eff66f437b695b2f5ef8ed0c435830408b18eac537d3b821460185f36b7f40d0dcdd56c8f51c86581e5110e2f2235cdf5a4cdbd44483  0092-media-s5p-mfc-bare-vp8-frames-from-the-mfc-v10-encoder.patch
+cfae28f59a78273f1863b35488e64b772c67376514a5f4fc2788e09c18ea24dcfb55d9c900b6584da44676b00f5a52c6c055b3ae4c3ea2602d6cdf5aa4ec8686  0093-media-s5p-mfc-bound-the-encoder-input-by-macroblocks-not-by-1080-lines.patch
+f9379861096fd513e045263342f81de75d3eb9077e8bdfa0f5b7e1f8ed357da39f4405a7baf47d435f9746d4f81a1c272d12cf38137adb0b66b4ba248c11f606  0094-media-s5p-mfc-eight-contexts-instead-of-four.patch
+9cc8bf7268eb76e3a9bef0f3609f2f2cc0ca221829a08f9c67a3534d62190a1256e4e3636d351e082d39bff20fa2318e7ddc0b801492cfd41dadfda4d50116ef  0095-media-s5p-mfc-take-a-new-set-of-capture-buffers-while-decoding.patch
+e8b03dedfc6cd31465d655670caa07c46846e9ca4e653a632519e1d913046cc4ddee7dbf717843b683256ea605d029d94599c5845327aa458c0e41cf8e930e84  0096-mmc-dw-mmc-exynos-make-the-hs400-write-crc-status-timer-configurable.patch
+4a418eecf068e2c81103f138e612aa6ceee8640acea8a48d4c70ff0546c791c59e0af301b387449fb8ad3092db28153b7a6fc505b2b4b13ee7caa83afe27c8df  0097-wifi-ath10k-sdio-keep-the-sdio-interrupt-as-a-wakeup-source-for-wowlan.patch
+26b4113e1831d96f9b363ed8daa759335dacea15bb011b0daab48beae91fbd3d7cc8adb0cd0761ce029d96fdc3321c056758eadb7a9e830f71e342735553c414  0098-mmc-dw-mmc-exynos-let-an-sdio-function-wake-the-system-from-s2idle.patch
+fd35d8bc53303feacae5042ffe8228de290dab08900f9663946b22b2de5f0c81b9bebe8c8d027ef523c76a0ae5354871adf0e6a6d030556a3afc9e55b0f4dbad  0099-wifi-ath10k-support-scheduled-scan-with-the-nlo-offload.patch
+c46098fdde78e7377086926bcf393b205904a57afcc830baa5c448f4994cb060469da7c2a275dcc9b5ed6ae6d3f4d289d1e227d718d1d5388e207d679e5e3996  0100-soc-samsung-exynos-pmu-prepare-cores-for-psci-power-down-on-exynos7870.patch
+339debf859b4d70b0c46e6ac9d5b6a857c350fe8a7fdffa23aac072feaecee928d1e5a3e6943b37758b33f8809f54873fe01cf720fa2a21adbd9564da2ec1567  0101-arm64-dts-exynos7870-add-the-core-power-down-idle-state.patch
+c5b3defea62c090c38cb48f3c1c264b4a565736a34d1a7bdd5167adf5e09431481f8ea17e5aaa7a43bcafc0453847a012df6ff13705bfe149815bf3cb16c65e4  0102-arm64-dts-exynos7870-add-the-cpu-cluster-0-watchdog.patch
+2e596325e0308e96e9644cec6e706994a011176c8c4bc7b2c83f0b7ae437efa14ac37195ddddcf94a447d1bdabce87e9d5ea52b586291ec50704a3e8b4829d02  0103-wifi-ath10k-use-large-bmi-downloads-for-qca9377-sdio.patch
+5c8b9c264e8ccae58dc3ef515e7a0ad2c4440ac47ff184af9f53cd0b04dac99f43a0aa4e48fe5cf8f8f213c0f5e64bb48652c0effc0fe87c8803df6295f0f3dc  0104-bluetooth-hci-qca-hold-rts-and-drop-the-event-while-changing-rome-s-speed.patch
+58940b34f4812e361be398dcf84c6de5bcb97ebc149d70095f80d5e6cbdcd19154bbb8e1e25b30191c00e382b65e95e94cc676369e84ce0c51df5c6df700a018  0105-cpuidle-psci-register-wfi-alone-able-to-take-suspend-to-idle.patch
+0649a3a6ce9d3d66094e9f3b05c13e4d5ff9dc78b084959285b37a7ac1cfcc609ac142ba7ed8516923cb2942558359a310ef1d5432e535f7f66cf5c06349efd3  0106-media-s5p-mfc-write-back-the-cpu-caches-of-dmabuf-bitstream-buffers.patch
+18db77e22957942d0368b8b24d461d4ee82a3715d47eb4ef0f61e3322055f04463790d86edc62376443ea4c86303f17bd15c7a62384c6695f27a974a0a3fe27e  0107-thermal-thermal-generic-adc-no-iio-channel-without-io-channel-cells.patch
+9475a4b7b1dc552a7a951ab9b3050097eede50d8a0fe90aefc2bd78a05cd2381864a49c808225a4634fcd3ac2aa4a07a10546e4e0591ef656af8a409926a0386  0108-iio-light-cm3323-add-triggered-buffer-support.patch
+718829a70a3397256fc4751d0553085f56f7e528b7a11756fda0a42c32af94da0a37edec3670635bd016c2bc89121cc9b2690a4e428024faed82c23c2b037122  0109-drm-bridge-samsung-dsim-keep-a-link-left-running-by-the-bootloader.patch
+f24d4b707efd59f1bb904a1b715f01713833088cb1f22047b6d8b436d9eb1fb7b26126997d90dad2b2d874994a16f3647e6eab85fc50d1efd8dc8b368ab6e039  0110-drm-exynos-decon7-keep-scanning-out-the-bootloader-s-framebuffer.patch
+b89d45de35988dd6ce50248584de0cca446a00a8ae6d63a001e63eeaf766d3d44e710982cd32c3054556100bdffb8a17c6834ea761ea7add4d8aa4c2f7857173  0111-iommu-exynos-configure-the-sysmmu-in-bypass-before-enabling-it.patch
+a18361c45f203ae7d3f41100d4bdfdadd67106ec6b76daf5ff8575fea1c4305a34e943dd4cdafa60111a8b6ea5dbf9f28103893dffd688a702fc7d0f87022322  0112-iommu-exynos-write-the-zero-level-2-table-out-to-memory.patch
+525b5464f890a694fda812796c1c155c0d6cfda8b2e8f876c79f8de2f3f32da947439f2be68b4115cb1ded179429c9a7c212355537db3be3458c5128c9064ce7  0113-iommu-exynos-wait-longer-for-the-block-and-report-a-failure.patch
+d1f151215d527c88cc24db58a1c486a04c2b1426124fc63cd32ae338c7765a1cc02008822099e38ccb2750eb226aecbda5855dc2d8b29a512962468e325fe839  0114-drm-panel-himax-hx8279-hold-a-handed-over-panel-s-supplies-from-probe.patch
+f8cbc73405d7745ede179cd472ab919f4f0cf28ef910359666eb21dd8a7302537b8cbe3c24f8f68f8ed31efeb3c88e0fe22d0c3a2376c41980cf449f07cd3c18  0115-media-exynos7870-csis-number-the-frames-from-0.patch
+5d73e8fed757a0a420c32b12a849789d6905b12c3d8bbbfc09c4bd16c5e22956dd89b8557012f24d837a62d275f30697a652ddf6ab54e7250302a507b71201d3  0116-mmc-dw-mmc-let-implementations-enable-hs400-enhanced-strobe.patch
+ce90614024d224a2dc5098a292ed387436a3a32ee30158f20d022e672984beeeff41d7dd1f0005448331185517059f7607ba5be4f39b04fe77d448db296cd2ac  0117-mmc-dw-mmc-exynos-support-hs400-enhanced-strobe.patch
+5153bdc19a1e98691b6eef5a055efbea04ff8f413baffe27c0e6b9b996eb1c2d5d737b884e7c1ebdc22a9b7c0d7a5dac3869d5d878bffb31c3cf4a14d48f7aaf  0118-mmc-core-let-a-host-use-hs400-only-with-enhanced-strobe.patch
+6b53e251a3d49b41b2a587ea31153980e543f6bb6bd433bb0de1c30b1f8b7cd1ae59e631b84ba4e4a4c6bcf6d88268a44dc990e331a74d61e9f831e019402214  0119-dt-bindings-mmc-exynos-dw-mshc-add-samsung-hs400-enhanced-strobe-only.patch
+f25bfe199e66d71649625587209afc1a899b9db2301b0d314afa6bf0aaa548061cdfa685196882175fefe016e4019b8840e776045533c080357dd8ac47fc6a43  0120-mmc-dw-mmc-exynos-support-samsung-hs400-enhanced-strobe-only.patch
+8b9e28448c84b7e44fcb8f6ba93df1e405b106f37e91edb6a252b6760f04677df324d3795cf967ea029365f8e13a6ccb74c177845bae38a0e06fc83ab7973e1d  0121-extcon-sm5502-take-the-interrupt-trigger-from-the-firmware.patch
+f0be8300e4b93d9522029c86de96ff81f643f221cb52ffa3303a9cd73db1493dc565a4e5f267fde262e50da1e7980f811beed25fb1d0e43d299be55da64b4a31  0122-extcon-sm5502-restore-the-configuration-after-a-chip-reset.patch
+3545b755e288027a3dd165c1221afc94e759cbd3c815b67fe5a1e27353cdee92ed5359cf9b3d7d3bae6e7b54d16d8b147f5e496e5aec3e84eb868446f5744b90  0123-extcon-sm5502-reset-the-chip-once-in-the-boot-time-re-detection.patch
+779ab65f7ec362afef0eeff341a8a050110d0ba752ed76c18f7eca804cb986b4475d469c3febcc9748445bbfcb0ec212ef7c983b85842c4a91cac3ba3c645ebb  0124-dt-bindings-leds-add-the-silicon-mitus-sm5703-flash-led.patch
+3747069bb1de002cb898208f35cb26836f79eae281e32d79e561485067ae7e9c5402b9a676d102682d393f8941ca5d7f0a6c88ae1011f5a2fbe36fe5ad6d1641  0125-dt-bindings-mmc-exynos-dw-mshc-add-the-txdt-crc-timer-properties.patch
+f451b27db652243f8ad7095f618272c24b9f6f6df3e4d59b3d175900a78a999874ce2cd036ce0b4c5d75cd73ab82e8645f0dd307e61d97c47e38db7fe6e31eab  0126-dt-bindings-display-panel-himax-hx8279-add-the-gtaxl-panels.patch
+3f42435ea5c2abee12474176c287cae6e7afc56534edbfea2c6a4b0641175c51a2b527185d6727c8d4ef45ee9a8cf1abe80dc65e113847996d0a46f75a938ef0  0127-drm-panel-himax-hx8279-add-the-boe2-and-cpt-panels-of-gtaxl.patch
+050247de90ad156ee559a3d3451eca35fa2db234a13ecb38443dbe7340dff6d4d63f4a818947f5ee14c00d083ea7ec49c14a58e357c714726b87f55081d32c3c  0130-asoc-samsung-gtaxl-rt5659-clock-i2s0-from-the-mi2s-clock.patch
+6ddb9efa582f20c3640969c8414f92f43dacebeb186e4613eef0daa2c84194c94cfc30284fc4cfd4617d6fe873786af1079a2a5a53cfaaaff7c174d211f15a9d  0132-dt-bindings-mmc-exynos-dw-mshc-add-samsung-dw-mshc-hs200-timing.patch
+40db58f60c75590ed87e783e998afe1a6dbba4bfcee1722c6c8512e49ed5f817c2be0b272cab0e83b7b36957c6000ccfbaaee3fd5d9a73c0de845e6da1209c20  0133-mmc-dw-mmc-exynos-support-samsung-dw-mshc-hs200-timing.patch
+907548970a25c9735fd5b3c622f99bb6273570885f7207285efb3e78fd641ff6c8f75c48d68ff5f3b2eb150ded2972f989d76842f1d32d24444a984eab10f80d  0134-dt-bindings-mmc-exynos-dw-mshc-add-samsung-hs400-ulp-mode.patch
+c05af276db781a31b7d8a0034c19b265e27c171f77e212e323f60e49776be2812d7ca37f01fcbd19eb30095c1a9e58d1f387ec6df90d103cd60829928ec6e4ba  0135-mmc-dw-mmc-exynos-support-the-hs400-ultra-low-power-mode.patch
+1b1f7de682ac4b2b14b89ca4f69ac2647e426206ad62e3265d7969ca68285dcd040e843a7bf80e283b64e24c766c62e316e318c6c48bd07539a23d244892b348  0137-media-i2c-sr259-leave-the-frame-length-to-the-sensor.patch
+67542c95e278ed91a0383d8016a50a2a3b234a42b16754a10e10df88244cd693eb4df2b5e33f7e0d113226eb9ca107ae520dac965b7a050c81a82f9dd1be3229  0138-power-supply-sm5703-charger-enable-input-current-regulation.patch
+cfeb58d1d1019260d267f4c7e156449aa1f80e8c55f8dcb2020825c1339e277304688cf8cf37979548703a7c0c7fdf41be978c59409da1dd59e974a0f937afc9  1001-arm64-dts-add-sm-p580.patch
+68d20ffa6e996a15e08efc6b8b4ae5f0f3db5688b66331e9786f36baadf4a2441a3a1ae71ae7253c140244bf1664061d6846f57c3223867ab0e43c04cb805c0b  1002-drm-panel-add-sm-p580.patch
+1f08e0e93b3ee76172b3b699ea35fd20b4d9a4589e8c79db1ae71adc3a762862a8af44be1f0bb02cab36d092c01d1e08034288667afb62b6a97eb325963c4207  1003-arm64-dts-p580-add-ap-thermistor.patch
+e03a83e00f9eec379dc3056f85a4eca644acdaf3c7a94dc0c4619e5e6195a88f327d470192ffddf8d2cda446856a7f386613fc28e7a60cc0ccf6290bfff82ab3  1004-media-i2c-preserve-camera-supply-order.patch
+64cf493a931a8e900b27cd53416f8cdd34a5f3c373263fba8dc5b8779b3f575801f463ee4ca9128ea6b6759d6b37b32ebc95c97911fc29f3d2980e6afee1b863  1005-arm64-dts-p580-add-panel-variants.patch
+"

@@ -1,0 +1,45 @@
+maintainer="halhadus <eneshakans45@proton.me>"
+pkgname=u-boot-samsung-gtanotexlwifi
+pkgver=2026.04_rc3
+pkgrel=1
+pkgdesc="Samsung S-BOOT compatible U-Boot for SM-P580"
+url="https://github.com/u-boot/u-boot"
+arch="aarch64"
+license="GPL-2.0-or-later AND Apache-2.0"
+options="!check !strip pmb:cross-native"
+makedepends="bash bc bison dtc flex gnutls-dev openssl-dev py3-setuptools python3-dev swig"
+source="
+	u-boot-7995bf8dea2d5b3eb7fcb836636f4773924ec35d.tar.gz::https://codeload.github.com/u-boot/u-boot/tar.gz/7995bf8dea2d5b3eb7fcb836636f4773924ec35d
+	0001-add-sm-p580.patch
+	0002-p580-network-addresses.patch
+	pack_uboot.py
+	check_bootimg.py
+	samsung_bootimg.py
+	dtbtool-exynos.c
+"
+builddir="$srcdir/u-boot-7995bf8dea2d5b3eb7fcb836636f4773924ec35d"
+
+build() {
+	unset LDFLAGS
+	make ARCH=arm CC="${CC:-gcc}" HOSTCC=gcc p580_defconfig
+	make ARCH=arm CC="${CC:-gcc}" HOSTCC=gcc DEVICE_TREE=exynos/exynos7870-gtanotexlwifi
+	gcc -O2 -I scripts/dtc/libfdt "$srcdir/dtbtool-exynos.c" scripts/dtc/libfdt/fdt*.c -o dtbTool-exynos
+	./dtbTool-exynos -o stub-dt.img u-boot.dtb
+	python3 "$srcdir/pack_uboot.py" u-boot-nodtb.bin stub-dt.img boot.img
+	python3 "$srcdir/check_bootimg.py" boot.img
+}
+
+package() {
+	install -Dm644 boot.img "$pkgdir/boot/boot.img"
+	install -Dm644 boot.img "$pkgdir/usr/share/u-boot/samsung-gtanotexlwifi/boot.img"
+}
+
+sha512sums="
+40e7a4547769d3bc377e4461db34038720693c35e8028eae036d0ce8356176634a2bd8099b57444f282d60854e983574eb67596491a92c6045edd088cd59332a  u-boot-7995bf8dea2d5b3eb7fcb836636f4773924ec35d.tar.gz
+cc29d8fb853058f1884ba31e83d2e4c014dd2fc9c602cd635cdc2a06966efa8fd10303aabffcbfcba943cd7330f9c8fe451c28f9149e03face003951406d9f04  0001-add-sm-p580.patch
+0d2f664471a0babb74708b04b5ba637a0da04b9430fb9de19d9a654710e168bde3eb7a70e365853c84aa1bdd0fadd34324a3476b6e3f2bbc08c25cf574d8ac6a  0002-p580-network-addresses.patch
+eeba678dc972c59dea7f668d1ad7694df8b583ed0c022420744df2ff691a191715fe8f40175ab1e07e4e84094f35313b3097866e5a0abb7b98630854559ea2d6  pack_uboot.py
+ef9c8c6aa514694f3e78881bd4ef03ef42732950c11da5e5250c6feb1c877caa87b88f00d69d6f6a95b9c2b5241d8c092bdac460b46aff38f84acec399e8cdc6  check_bootimg.py
+b46b8e38b2f1597419716f0d386627c395e3c0f8bf794edbe061212e93ecec8402da4d75532e9bf1441b3b31a6e369f213b49c8536a50f808e2941ce04f3d2b7  samsung_bootimg.py
+53a3c1ae482b304ebab156acfb0badb90a7aa60cb5eab883935f8aba9ead50c6295c580e99a99d876e5568d22f4c8c27b9a3cb1a5a87a1c08d6bc50cc086eba4  dtbtool-exynos.c
+"

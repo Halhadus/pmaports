@@ -1,0 +1,36 @@
+Subject: [PATCH] pan/mdg: Try the aliased input class when spilling stalls
+
+T830 and T820 alias LD/ST and texture input registers. The allocator can
+exhaust spillable LD/ST nodes while spillable texture-input nodes remain.
+Try the aliased class before abandoning register allocation.
+
+Reproduced with the P580 GTK linear-gradient capture on Mesa 26.2.6.
+Validated on SM-P580 with the paired bundle-ID fix; artifacts disappeared
+in Settings and other applications. This is a downstream patch.
+
+Generated-by: OpenAI Codex
+---
+--- a/src/panfrost/compiler/midgard/midgard_ra.c
++++ b/src/panfrost/compiler/midgard/midgard_ra.c
+@@ -1491,6 +1491,21 @@
+          signed spill_node = mir_choose_spill_node(ctx, l);
+          unsigned uniforms = ctx->info->fau.count / 4;
+ 
++         /* LD/ST and texture inputs share r26/r27 on small Midgards. If
++          * LD/ST temporaries cannot spill further, free their aliased class. */
++         if (spill_node == -1 &&
++             (ctx->quirks & MIDGARD_INTERPIPE_REG_ALIASING)) {
++            unsigned original_class = l->spill_class;
++            if (original_class == REG_CLASS_LDST)
++               l->spill_class = REG_CLASS_TEXR;
++            else if (original_class == REG_CLASS_TEXR)
++               l->spill_class = REG_CLASS_LDST;
++            if (l->spill_class != original_class)
++               spill_node = mir_choose_spill_node(ctx, l);
++            if (spill_node == -1)
++               l->spill_class = original_class;
++         }
++
+          /* It's a lot cheaper to demote uniforms to get more
+           * work registers than to spill to TLS. */
+          if (l->spill_class == REG_CLASS_WORK && uniforms > 8) {

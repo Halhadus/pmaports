@@ -1,0 +1,151 @@
+From: halhadus <eneshakans45@proton.me>
+Subject: [PATCH] board: samsung: p580: supply radio addresses at boot
+
+Read factory addresses from EFS without modifying it. Fall back to distinct
+serial-derived addresses when factory files are absent or invalid. Enable
+EFI DT fixups so the kernel DT selected by systemd-boot receives both
+ECT/ASV calibration and radio addresses.
+
+Signed-off-by: halhadus <eneshakans45@proton.me>
+---
+diff --git a/board/samsung/exynos-mobile/Makefile b/board/samsung/exynos-mobile/Makefile
+index ad21943..24abfe0 100644
+--- a/board/samsung/exynos-mobile/Makefile
++++ b/board/samsung/exynos-mobile/Makefile
+@@ -2,4 +2,4 @@
+ #
+ # Copyright (C) 2025 Kaustabh Chakraborty <kauschluss@disroot.org>
+ 
+-obj-y := exynos-mobile.o p580-asv.o
++obj-y := exynos-mobile.o p580-asv.o p580-network.o
+diff --git a/board/samsung/exynos-mobile/exynos-mobile.c b/board/samsung/exynos-mobile/exynos-mobile.c
+index 6502337..f0c526f 100644
+--- a/board/samsung/exynos-mobile/exynos-mobile.c
++++ b/board/samsung/exynos-mobile/exynos-mobile.c
+@@ -15,6 +15,8 @@
+ #include <env.h>
+ #include <fdt_support.h>
+ #include "p580-asv.h"
++
++int p580_network_fixup(void *fdt);
+ #include <errno.h>
+ #include <init.h>
+ #include <linux/sizes.h>
+@@ -375,5 +377,7 @@ int misc_init_r(void)
+ 
+ int ft_board_setup(void *blob, struct bd_info *bd)
+ {
+-	return p580_asv_fixup(blob);
++	int ret = p580_asv_fixup(blob);
++
++	return ret ? ret : p580_network_fixup(blob);
+ }
+diff --git a/board/samsung/exynos-mobile/p580-network.c b/board/samsung/exynos-mobile/p580-network.c
+new file mode 100644
+index 0000000..8665c63
+--- /dev/null
++++ b/board/samsung/exynos-mobile/p580-network.c
+@@ -0,0 +1,92 @@
++// SPDX-License-Identifier: GPL-2.0-only
++/* Read factory addresses on the tablet; no host-side EFS copy is required. */
++#include <env.h>
++#include <fs.h>
++#include <linux/ctype.h>
++#include <linux/errno.h>
++#include <linux/libfdt.h>
++#include <mapmem.h>
++#include <stdio.h>
++#include <string.h>
++#include <u-boot/sha256.h>
++#include <vsprintf.h>
++
++static int read_efs_address(const char *path, unsigned char address[6])
++{
++	char text[32] = {};
++	loff_t count;
++	int i, ret;
++
++	ret = fs_set_blk_dev("mmc", "0#EFS", FS_TYPE_EXT);
++	if (ret)
++		return ret;
++	ret = fs_read(path, map_to_sysmem(text), 0, sizeof(text) - 1, &count);
++	if (ret || count < 17)
++		return -EINVAL;
++	for (i = 0; i < 17; i++)
++		if (i % 3 == 2 ? text[i] != ':' : !isxdigit(text[i]))
++			return -EINVAL;
++	for (i = 17; i < count; i++)
++		if (!isspace(text[i]))
++			return -EINVAL;
++	for (i = 0; i < 6; i++)
++		address[i] = hextoul(text + 3 * i, NULL);
++	if ((address[0] & 1) || !memcmp(address, "\0\0\0\0\0\0", 6))
++		return -EINVAL;
++	return 0;
++}
++
++static int network_address(const char *path, const char *kind, unsigned char address[6])
++{
++	unsigned char hash[SHA256_SUM_LEN];
++	const char *serial;
++	char identity[128];
++	int len, ret;
++
++	ret = read_efs_address(path, address);
++	if (!ret)
++		return 0;
++	serial = env_get("serial#");
++	if (!serial || !*serial)
++		return -EINVAL;
++	len = snprintf(identity, sizeof(identity), "samsung-gtanotexlwifi:%s:%s", kind, serial);
++	if (len < 0 || (size_t)len >= sizeof(identity))
++		return -EINVAL;
++	sha256_csum_wd((unsigned char *)identity, len, hash, CHUNKSZ_SHA256);
++	memcpy(address, hash, 6);
++	address[0] = (address[0] & 0xfe) | 0x02;
++	printf("P580: no valid factory %s address; using serial-derived address\n", kind);
++	return 0;
++}
++
++int p580_network_fixup(void *fdt)
++{
++	unsigned char wifi[6], bluetooth[6], reversed[6];
++	const char *alias;
++	int bus, node, ret, i;
++
++	/* The U-Boot stub DT has no Wi-Fi child. Apply to the Linux DT only. */
++	alias = fdt_get_alias(fdt, "mmc1");
++	if (!alias)
++		return 0;
++	bus = fdt_path_offset(fdt, alias);
++	if (bus < 0 || fdt_subnode_offset(fdt, bus, "wifi@1") < 0)
++		return 0;
++	ret = network_address("/wifi/.mac.info", "wifi", wifi);
++	if (ret)
++		return ret;
++	ret = network_address("/bluetooth/bt_addr", "bluetooth", bluetooth);
++	if (ret)
++		return ret;
++	node = fdt_subnode_offset(fdt, bus, "wifi@1");
++	ret = fdt_setprop(fdt, node, "local-mac-address", wifi, sizeof(wifi));
++	if (ret)
++		return ret;
++	/* Bluetooth DT addresses use little-endian byte order. */
++	for (i = 0; i < 6; i++)
++		reversed[i] = bluetooth[5 - i];
++	node = fdt_node_offset_by_compatible(fdt, -1, "qcom,qca9377-bt");
++	if (node < 0)
++		return node;
++	return fdt_setprop(fdt, node, "local-bd-address", reversed, sizeof(reversed));
++}
+diff --git a/configs/p580_defconfig b/configs/p580_defconfig
+index 3d5748b..c6a3e2f 100644
+--- a/configs/p580_defconfig
++++ b/configs/p580_defconfig
+@@ -74,3 +74,6 @@ CONFIG_USB_GADGET_PRODUCT_NUM=0x6602
+ # CONFIG_VIDEO is not set
+ CONFIG_FS_EXT4=y
+ CONFIG_FS_FAT=y
++CONFIG_OF_BOARD_SETUP=y
++CONFIG_EFI_DT_FIXUP=y
++CONFIG_SHA256=y

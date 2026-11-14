@@ -1,0 +1,81 @@
+# Reference: <https://nura.eco/devicepkg>
+maintainer="halhadus <eneshakans45@proton.me>"
+pkgname=device-samsung-gtanotexlwifi
+pkgver=1
+pkgrel=0
+pkgdesc="Samsung Galaxy Tab A 10.1 with S Pen (SM-P580)"
+url="https://github.com/Halhadus/p580-nura"
+arch="aarch64"
+license="MIT"
+options="!check !archcheck"
+depends="alsa-ucm-conf firmware-samsung-gtanotexlwifi libcamera-ipa postmarketos-base systemd-boot u-boot-samsung-gtanotexlwifi"
+makedepends="devicepkg-dev"
+subpackages="$pkgname-kernel-boe:kernel_boe $pkgname-kernel-boe-v2:kernel_boe_v2 $pkgname-kernel-cpt:kernel_cpt $pkgname-phosh:phosh $pkgname-systemd:systemd"
+source="
+	deviceinfo
+	kernel-cmdline.conf
+	modules-initfs
+	modules-load.conf
+	HiFi.conf
+	gtanotexlwifi.conf
+	51-p580-alsa-format.conf
+	phoc.ini
+	10-p580.conf
+"
+
+build() {
+	devicepkg_build $startdir $pkgname
+}
+
+package() {
+	devicepkg_package $startdir $pkgname
+	install -Dm644 "$srcdir/HiFi.conf" "$pkgdir/usr/share/alsa/ucm2/P580/HiFi.conf"
+	install -Dm644 "$srcdir/gtanotexlwifi.conf" "$pkgdir/usr/share/alsa/ucm2/conf.d/gtanotexlwifi/gtanotexlwifi.conf"
+	install -Dm644 "$srcdir/51-p580-alsa-format.conf" "$pkgdir/usr/share/wireplumber/wireplumber.conf.d/51-p580-alsa-format.conf"
+}
+
+kernel_boe() {
+	pkgdesc="BOE HX8279D panel (tested on the original kernel port)"
+	depends="linux-samsung-gtanotexlwifi"
+	devicepkg_subpackage_kernel $startdir $pkgname $subpkgname
+}
+
+kernel_boe_v2() {
+	pkgdesc="BOE HX8279D v2 panel (untested)"
+	depends="linux-samsung-gtanotexlwifi"
+	devicepkg_subpackage_kernel $startdir $pkgname $subpkgname
+}
+
+kernel_cpt() {
+	pkgdesc="CPT/Chunghwa HX8279D panel (untested)"
+	depends="linux-samsung-gtanotexlwifi"
+	devicepkg_subpackage_kernel $startdir $pkgname $subpkgname
+}
+
+phosh() {
+	install_if="$pkgname=$pkgver-r$pkgrel postmarketos-ui-phosh"
+	depends=""
+	install -Dm644 "$srcdir/phoc.ini" "$subpkgdir/etc/phosh/phoc.ini"
+}
+
+systemd() {
+	install_if="$pkgname=$pkgver-r$pkgrel systemd"
+	depends=""
+	install -Dm644 "$srcdir/10-p580.conf" "$subpkgdir/usr/lib/systemd/logind.conf.d/10-p580.conf"
+	mkdir -p "$subpkgdir/etc/systemd/system"
+	for target in sleep suspend hibernate hybrid-sleep; do
+		ln -s /dev/null "$subpkgdir/etc/systemd/system/$target.target"
+	done
+}
+
+sha512sums="
+573d5c15f74b6d90ef46c8e0b7a91d7cccfebcf16cccdf984bb76b423de38e4248f433bea0324f577ee4bea284605edf6389433729ce752b266b4a0ae162750c  deviceinfo
+02f34b42bf981c036c703d55f7b1b2a100256243d5367985db059803dc6994c25b1d64ad2bce3d14e9f2d44df781972dae7b592e8dcfc4fcc4315571786c9130  kernel-cmdline.conf
+1b2763574258cf5e8b62c84975cca6cc5a60d388f09fa2971b9962a7fb1334fec8682a09efa40b0066c4f4d3a0b6f27271ede99d399616ecaae3c1b42f842348  modules-initfs
+242807ad8904f7e23aedfdea7540079951a857c2d028f501c9ea1c9db97ecf9edf86a8395623ca14a5e8c6b2dd47e795269448e0bdb42c7469ec9f160506e143  modules-load.conf
+25997a4269237b8a32fec84a9a27cc16b9bc8e751a583230b092d1f8f496ce947328aec9d1a0623e2046ac34fde4424f961ade65f27617e9018ee8d1e1302471  HiFi.conf
+8c4dd10e7f31e9c8d34875645006eefaf96d6fbe3f2bacfc49d6c9d07b883fabc191dbcdefe1df47a42f28c0803c565514a47ac8dc36be135d3dcb659a358e42  gtanotexlwifi.conf
+301a4d35279b68dd4580ed2e5cc39f9b033b98bbac7df0a6afda5543d159e2b07b7cb993e3c30643be9fa1909d91c1d0ec4e7c1c3e56ae27e5f41b532e7c4968  51-p580-alsa-format.conf
+e8c62bd03734b876c16f156e69f55ce3ad0cd6fb43e0fb64f405ad6492b1b6cb99396fd690041b7735dd2644d41fb9ce7f3f5527fd09859c81e4864301319461  phoc.ini
+45f012ea11c247385fc5fdb86f70269ba0e8c2ad69590e491588fab76c5606ed8a89d38022aa3e5f88dca7556f7e834ac7df0c8e38f495bc6d856f6ca3ec08d9  10-p580.conf
+"

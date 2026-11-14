@@ -1,0 +1,19 @@
+From: halhadus <eneshakans45@proton.me>
+Subject: [PATCH] simple: enable Exynos7870 CSIS with software ISP
+
+The receiver supplies raw Bayer data and has no native ISP integration.
+
+Signed-off-by: halhadus <eneshakans45@proton.me>
+---
+diff --git a/src/libcamera/pipeline/simple/simple.cpp b/src/libcamera/pipeline/simple/simple.cpp
+index 35e0664..7f07892 100644
+--- a/src/libcamera/pipeline/simple/simple.cpp
++++ b/src/libcamera/pipeline/simple/simple.cpp
+@@ -257,6 +257,7 @@ struct SimplePipelineInfo {
+ namespace {
+ 
+ static const SimplePipelineInfo supportedDevices[] = {
++	{ "exynos7870-csis", {}, true },
+ 	{ "dcmipp", {}, false },
+ 	{ "imx7-csi", { { "pxp", 1 } }, true },
+ 	{ "intel-ipu6", {}, true },

@@ -1,0 +1,40 @@
+From: halhadus <eneshakans45@proton.me>
+Subject: [PATCH] arm64: dts: exynos: add P580 panel variants
+
+Build each known panel as a selectable device variant.
+
+Signed-off-by: halhadus <eneshakans45@proton.me>
+---
+diff --git a/arch/arm64/boot/dts/exynos/exynos7870-gtanotexlwifi-boe-v2.dts b/arch/arm64/boot/dts/exynos/exynos7870-gtanotexlwifi-boe-v2.dts
+new file mode 100644
+--- /dev/null
++++ b/arch/arm64/boot/dts/exynos/exynos7870-gtanotexlwifi-boe-v2.dts
+@@ -0,0 +1,8 @@
++// SPDX-License-Identifier: GPL-2.0-only
++#include "exynos7870-gtanotexlwifi.dts"
++
++&dsi {
++	panel@0 {
++		compatible = "boe,hx8279d-gtanotexl-v2", "himax,hx8279";
++	};
++};
+diff --git a/arch/arm64/boot/dts/exynos/exynos7870-gtanotexlwifi-cpt.dts b/arch/arm64/boot/dts/exynos/exynos7870-gtanotexlwifi-cpt.dts
+new file mode 100644
+--- /dev/null
++++ b/arch/arm64/boot/dts/exynos/exynos7870-gtanotexlwifi-cpt.dts
+@@ -0,0 +1,8 @@
++// SPDX-License-Identifier: GPL-2.0-only
++#include "exynos7870-gtanotexlwifi.dts"
++
++&dsi {
++	panel@0 {
++		compatible = "chunghwa,hx8279d-gtanotexl", "himax,hx8279";
++	};
++};
+diff --git a/arch/arm64/boot/dts/exynos/Makefile b/arch/arm64/boot/dts/exynos/Makefile
+--- a/arch/arm64/boot/dts/exynos/Makefile
++++ b/arch/arm64/boot/dts/exynos/Makefile
+@@ -26,1 +26,3 @@
+ dtb-$(CONFIG_ARCH_EXYNOS) += exynos7870-gtanotexlwifi.dtb
++dtb-$(CONFIG_ARCH_EXYNOS) += exynos7870-gtanotexlwifi-boe-v2.dtb
++dtb-$(CONFIG_ARCH_EXYNOS) += exynos7870-gtanotexlwifi-cpt.dtb

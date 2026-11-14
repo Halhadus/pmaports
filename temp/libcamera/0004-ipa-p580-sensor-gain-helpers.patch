@@ -1,0 +1,39 @@
+From: halhadus <eneshakans45@proton.me>
+Subject: [PATCH] ipa: add S5K4H5YC and SR259 gain helpers
+
+V4L2 analogue-gain controls use 1/32 units for S5K4H5YC and 1/16
+units for SR259. The SR259 register conversion is handled by the driver.
+
+Signed-off-by: halhadus <eneshakans45@proton.me>
+---
+diff --git a/src/ipa/libipa/camera_sensor_helper.cpp b/src/ipa/libipa/camera_sensor_helper.cpp
+index 359040e..09fa543 100644
+--- a/src/ipa/libipa/camera_sensor_helper.cpp
++++ b/src/ipa/libipa/camera_sensor_helper.cpp
+@@ -887,6 +887,26 @@ public:
+ };
+ REGISTER_CAMERA_SENSOR_HELPER("ov13858", CameraSensorHelperOv13858)
+ 
++class CameraSensorHelperS5k4h5yc : public CameraSensorHelper
++{
++public:
++	CameraSensorHelperS5k4h5yc()
++	{
++		gain_ = AnalogueGainLinear{ 1, 0, 0, 32 };
++	}
++};
++REGISTER_CAMERA_SENSOR_HELPER("s5k4h5yc", CameraSensorHelperS5k4h5yc)
++
++class CameraSensorHelperSr259 : public CameraSensorHelper
++{
++public:
++	CameraSensorHelperSr259()
++	{
++		gain_ = AnalogueGainLinear{ 1, 0, 0, 16 };
++	}
++};
++REGISTER_CAMERA_SENSOR_HELPER("sr259", CameraSensorHelperSr259)
++
+ class CameraSensorHelperVd55g1 : public CameraSensorHelper
+ {
+ public:
