@@ -4,10 +4,10 @@ maintainer="halhadus <eneshakans45@proton.me>"
 pkgname=mesa
 _pkgver=26.2.6
 pkgver=9999$_pkgver
-pkgrel=0
+pkgrel=1
 pkgdesc="Mesa DRI OpenGL library"
 url="https://www.mesa3d.org"
-arch="all"
+arch="aarch64"
 license="MIT AND SGI-B-2.0 AND BSL-1.0"
 subpackages="
 	$pkgname-dbg
@@ -21,6 +21,15 @@ subpackages="
 	$pkgname-vulkan-ati:_vulkan
 	$pkgname-vulkan-swrast:_vulkan
 	$pkgname-vulkan-layers:_vulkan_layers
+	$pkgname-vulkan-asahi:_vulkan
+	$pkgname-vulkan-broadcom:_vulkan
+	$pkgname-vulkan-freedreno:_vulkan
+	$pkgname-vulkan-imagination:_vulkan
+	$pkgname-vulkan-intel:_vulkan
+	$pkgname-vulkan-nouveau:_vulkan
+	$pkgname-vulkan-panfrost:_vulkan
+	$pkgname-vulkan-virtio:_vulkan
+	$pkgname-rusticl
 	"
 _llvmver=23
 depends_dev="
@@ -33,6 +42,7 @@ makedepends="
 	binutils
 	bison
 	cbindgen
+	clang$_llvmver-dev
 	elfutils-dev
 	eudev-dev
 	expat-dev
@@ -40,6 +50,7 @@ makedepends="
 	flex
 	gettext
 	glslang-dev
+	libclc-dev~$_llvmver
 	libdisplay-info-dev
 	libtool
 	libva-dev
@@ -56,6 +67,9 @@ makedepends="
 	py3-ply
 	py3-yaml
 	python3
+	rust
+	rust-bindgen
+	spirv-llvm-translator-dev
 	vulkan-loader-dev
 	wayland-dev
 	wayland-protocols
@@ -116,26 +130,9 @@ case "$CARCH" in
 x86*|loongarch64)
 	_vulkan_drivers="$_vulkan_drivers,intel,intel_hasvk,nouveau,virtio"
 	_vulkan_layers="$_vulkan_layers,intel-nullhw"
-	subpackages="
-		$subpackages
-		$pkgname-vulkan-intel:_vulkan
-		$pkgname-vulkan-nouveau:_vulkan
-		$pkgname-vulkan-virtio:_vulkan
-		"
 	;;
 aarch64)
 	_vulkan_drivers="$_vulkan_drivers,asahi,broadcom,freedreno,imagination,intel,nouveau,panfrost,virtio"
-	subpackages="
-		$subpackages
-		$pkgname-vulkan-asahi:_vulkan
-		$pkgname-vulkan-broadcom:_vulkan
-		$pkgname-vulkan-freedreno:_vulkan
-		$pkgname-vulkan-imagination:_vulkan
-		$pkgname-vulkan-intel:_vulkan
-		$pkgname-vulkan-nouveau:_vulkan
-		$pkgname-vulkan-panfrost:_vulkan
-		$pkgname-vulkan-virtio:_vulkan
-		"
 	;;
 esac
 
@@ -160,38 +157,8 @@ x86)
 	;;
 esac
 
-case "$CARCH" in
-armv7|aarch64|x86|x86_64|loongarch64)
-	_rusticl=true
-	makedepends="
-		$makedepends
-		clang$_llvmver-dev
-		libclc-dev~$_llvmver
-		rust
-		rust-bindgen
-		spirv-llvm-translator-dev
-		"
-	subpackages="
-		$subpackages
-		$pkgname-rusticl
-		"
-	;;
-armhf)
-	# still requires clc for panfrost (https://gitlab.freedesktop.org/mesa/mesa/-/merge_requests/32720)
-	makedepends="
-		$makedepends
-		clang$_llvmver-dev
-		libclc-dev~$_llvmver
-		rust
-		rust-bindgen
-		spirv-llvm-translator-dev
-		"
-	_rusticl=false
-	;;
-*)
-	_rusticl=false
-	;;
-esac
+# pmbootstrap reads top-level metadata; this override targets P580/aarch64.
+_rusticl=true
 
 prepare() {
 	default_prepare
