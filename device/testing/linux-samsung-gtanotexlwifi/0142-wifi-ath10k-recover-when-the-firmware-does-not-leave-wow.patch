@@ -1,0 +1,55 @@
+From 8e81bc67ed1f7a90e3c94a831f12bb6777434c41 Mon Sep 17 00:00:00 2001
+From: Alessandro Fontana <alessandro.fontana@pm.me>
+Date: Wed, 11 Nov 2026 18:58:41 +0100
+Subject: [PATCH] wifi: ath10k: recover when the firmware does not leave WoW
+
+ath10k_wow_op_resume() drops the error of a failed WoW wakeup:
+ath10k_wow_nlo_cleanup() overwrites it with 0, and resume succeeds with
+the firmware still in WoW. The next WMI command times out in the
+following suspend, and the recovery it starts races with the system
+going back to sleep, until ath10k leaves the device wedged.
+
+Returning the error makes mac80211 restart the device from resume,
+which fails on SDIO with BMI timeouts. Start the recovery instead, and
+refuse to suspend while it is pending.
+
+Assisted-by: LLM
+Signed-off-by: Alessandro Fontana <alessandro.fontana@pm.me>
+---
+ drivers/net/wireless/ath/ath10k/wow.c | 15 ++++++++++++++-
+ 1 file changed, 14 insertions(+), 1 deletion(-)
+
+diff --git a/drivers/net/wireless/ath/ath10k/wow.c b/drivers/net/wireless/ath/ath10k/wow.c
+index 937c9ede4d7f0..966c852e79b94 100644
+--- a/drivers/net/wireless/ath/ath10k/wow.c
++++ b/drivers/net/wireless/ath/ath10k/wow.c
+@@ -568,6 +568,14 @@ int ath10k_wow_op_suspend(struct ieee80211_hw *hw,
+ 
+ 	mutex_lock(&ar->conf_mutex);
+ 
++	/* The firmware would not answer: suspend again once recovered */
++	if (ar->state != ATH10K_STATE_ON ||
++	    atomic_read(&ar->pending_recovery) ||
++	    work_pending(&ar->recovery_check_work)) {
++		mutex_unlock(&ar->conf_mutex);
++		return -EBUSY;
++	}
++
+ 	if (WARN_ON(!test_bit(ATH10K_FW_FEATURE_WOWLAN_SUPPORT,
+ 			      ar->running_fw->fw_file.fw_features))) {
+ 		ret = 1;
+@@ -647,8 +655,13 @@ int ath10k_wow_op_resume(struct ieee80211_hw *hw)
+ 	}
+ 
+ 	ret = ath10k_wow_wakeup(ar);
+-	if (ret)
++	if (ret) {
+ 		ath10k_warn(ar, "failed to wakeup from wow: %d\n", ret);
++		/* A restart from resume fails on SDIO (BMI timeouts) */
++		ath10k_core_start_recovery(ar);
++		ret = 0;
++		goto exit;
++	}
+ 
+ 	ret = ath10k_wow_nlo_cleanup(ar);
+ 	if (ret)

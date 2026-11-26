@@ -1,0 +1,79 @@
+From 54aafd22304e21722fa81905ef2a1b6de609451a Mon Sep 17 00:00:00 2001
+From: Alessandro Fontana <alessandro.fontana@pm.me>
+Date: Tue, 17 Nov 2026 11:49:40 +0100
+Subject: [PATCH] wifi: ath10k: set offload peers for QCA9377 SDIO
+
+Without WMI_SERVICE_RX_FULL_REORDER the driver asks the firmware for
+no offload peers and no reorder buffers. The QCA9377 SDIO firmware does
+not report that service, but it still uses these values in WoW: with
+zero, a frame for its reorder offload, such as the group key message 1
+the AP sends at each rekey, makes the firmware crash before the host
+resumes. The wakeup then times out and the hardware is restarted. On a
+home network rekeying every ten minutes this happened 21 times in one
+night.
+
+Add num_offload_peers to the hardware parameters, used for both values
+when the service is missing, and set it to 3 for QCA9377 SDIO, as the
+vendor driver does ("the number of offload peers should be (number of
+vdevs + 1)"). The hardware parameters are the place for it: on SDIO
+hw_rev is QCA6174 for every chip. With this, no crash in 392 WoW cycles
+over a night.
+
+Assisted-by: LLM
+Signed-off-by: Alessandro Fontana <alessandro.fontana@pm.me>
+---
+ drivers/net/wireless/ath/ath10k/core.c    | 6 ++++++
+ drivers/net/wireless/ath/ath10k/hw.h      | 5 +++++
+ drivers/net/wireless/ath/ath10k/wmi-tlv.c | 6 ++++--
+ 3 files changed, 15 insertions(+), 2 deletions(-)
+
+diff --git a/drivers/net/wireless/ath/ath10k/core.c b/drivers/net/wireless/ath/ath10k/core.c
+index c5c17c91d3f4b..93dd99c757d27 100644
+--- a/drivers/net/wireless/ath/ath10k/core.c
++++ b/drivers/net/wireless/ath/ath10k/core.c
+@@ -662,6 +662,12 @@ static const struct ath10k_hw_params ath10k_hw_params_list[] = {
+ 		.use_fw_tx_credits = true,
+ 		.delay_unmap_buffer = false,
+ 		.mcast_frame_registration = false,
++		/*
++		 * With none, the firmware crashes in WoW when a frame for its
++		 * reorder offload arrives, such as a group key message 1. The
++		 * vendor driver sends the number of vdevs plus one.
++		 */
++		.num_offload_peers = 3,
+ 	},
+ 	{
+ 		.id = QCA4019_HW_1_0_DEV_VERSION,
+diff --git a/drivers/net/wireless/ath/ath10k/hw.h b/drivers/net/wireless/ath/ath10k/hw.h
+index cd468b24bd333..fc394e5645262 100644
+--- a/drivers/net/wireless/ath/ath10k/hw.h
++++ b/drivers/net/wireless/ath/ath10k/hw.h
+@@ -638,6 +638,11 @@ struct ath10k_hw_params {
+ 
+ 	/* The hardware support multicast frame registrations */
+ 	bool mcast_frame_registration;
++
++	/* Offload peers and reorder buffers to request in WMI TLV init when
++	 * the firmware does not report WMI_SERVICE_RX_FULL_REORDER
++	 */
++	u32 num_offload_peers;
+ };
+ 
+ struct htt_resp;
+diff --git a/drivers/net/wireless/ath/ath10k/wmi-tlv.c b/drivers/net/wireless/ath/ath10k/wmi-tlv.c
+index 0a51ee5c92b80..4aca912bb42c1 100644
+--- a/drivers/net/wireless/ath/ath10k/wmi-tlv.c
++++ b/drivers/net/wireless/ath/ath10k/wmi-tlv.c
+@@ -1925,8 +1925,10 @@ static struct sk_buff *ath10k_wmi_tlv_op_gen_init(struct ath10k *ar)
+ 		cfg->num_offload_peers = __cpu_to_le32(TARGET_TLV_NUM_VDEVS);
+ 		cfg->num_offload_reorder_bufs = __cpu_to_le32(TARGET_TLV_NUM_VDEVS);
+ 	} else {
+-		cfg->num_offload_peers = __cpu_to_le32(0);
+-		cfg->num_offload_reorder_bufs = __cpu_to_le32(0);
++		cfg->num_offload_peers =
++			__cpu_to_le32(ar->hw_params.num_offload_peers);
++		cfg->num_offload_reorder_bufs =
++			__cpu_to_le32(ar->hw_params.num_offload_peers);
+ 	}
+ 
+ 	cfg->num_peer_keys = __cpu_to_le32(2);

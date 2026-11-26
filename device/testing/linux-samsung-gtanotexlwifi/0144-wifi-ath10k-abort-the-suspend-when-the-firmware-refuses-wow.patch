@@ -1,0 +1,164 @@
+From 09329abfad3e99635f971ab4c3868c2797c8f29f Mon Sep 17 00:00:00 2001
+From: Alessandro Fontana <alessandro.fontana@pm.me>
+Date: Thu, 12 Nov 2026 09:14:22 +0100
+Subject: [PATCH] wifi: ath10k: abort the suspend when the firmware refuses WoW
+
+A busy firmware can answer WOW_ENABLE with HTC message 7, NACK_SUSPEND,
+and stay awake. ath10k ignored it as an unsolicited event, waited three
+seconds for the suspend completion and dropped the connection. Handle
+it as qcacld does: abort the system suspend, so it is tried again.
+
+ath10k_wait_for_suspend() now treats a NACK as a refusal, where it took
+any completion as success. Also take message 8, and log the id of
+unknown control messages.
+
+Assisted-by: LLM
+Signed-off-by: Alessandro Fontana <alessandro.fontana@pm.me>
+---
+ drivers/net/wireless/ath/ath10k/core.c | 15 +++++++++++++--
+ drivers/net/wireless/ath/ath10k/core.h |  3 +++
+ drivers/net/wireless/ath/ath10k/htc.c  | 11 +++++++++--
+ drivers/net/wireless/ath/ath10k/htc.h  |  6 ++++--
+ drivers/net/wireless/ath/ath10k/wow.c  | 12 ++++++++++++
+ 5 files changed, 41 insertions(+), 6 deletions(-)
+
+diff --git a/drivers/net/wireless/ath/ath10k/core.c b/drivers/net/wireless/ath/ath10k/core.c
+index b6108ac980e75..c5c17c91d3f4b 100644
+--- a/drivers/net/wireless/ath/ath10k/core.c
++++ b/drivers/net/wireless/ath/ath10k/core.c
+@@ -811,9 +811,14 @@ void ath10k_core_get_fw_features_str(struct ath10k *ar,
+ 	}
+ }
+ 
+-static void ath10k_send_suspend_complete(struct ath10k *ar)
++static void ath10k_send_suspend_complete(struct ath10k *ar, bool ack)
+ {
+-	ath10k_dbg(ar, ATH10K_DBG_BOOT, "boot suspend complete\n");
++	ath10k_dbg(ar, ATH10K_DBG_BOOT, "boot suspend complete %d\n", ack);
++
++	if (ack)
++		set_bit(ATH10K_FLAG_HTC_SUSPEND_COMPLETE, &ar->dev_flags);
++	else
++		clear_bit(ATH10K_FLAG_HTC_SUSPEND_COMPLETE, &ar->dev_flags);
+ 
+ 	complete(&ar->target_suspend);
+ }
+@@ -3309,6 +3314,7 @@ int ath10k_wait_for_suspend(struct ath10k *ar, u32 suspend_opt)
+ 	int ret;
+ 	unsigned long time_left;
+ 
++	clear_bit(ATH10K_FLAG_HTC_SUSPEND_COMPLETE, &ar->dev_flags);
+ 	reinit_completion(&ar->target_suspend);
+ 
+ 	ret = ath10k_wmi_pdev_suspend_target(ar, suspend_opt);
+@@ -3324,6 +3330,11 @@ int ath10k_wait_for_suspend(struct ath10k *ar, u32 suspend_opt)
+ 		return -ETIMEDOUT;
+ 	}
+ 
++	if (!test_bit(ATH10K_FLAG_HTC_SUSPEND_COMPLETE, &ar->dev_flags)) {
++		ath10k_warn(ar, "target refused to suspend\n");
++		return -EBUSY;
++	}
++
+ 	return 0;
+ }
+ 
+diff --git a/drivers/net/wireless/ath/ath10k/core.h b/drivers/net/wireless/ath/ath10k/core.h
+index dfee432615ebf..5f43e526d2704 100644
+--- a/drivers/net/wireless/ath/ath10k/core.h
++++ b/drivers/net/wireless/ath/ath10k/core.h
+@@ -869,6 +869,9 @@ enum ath10k_dev_flags {
+ 
+ 	/* protected by conf_mutex */
+ 	ATH10K_FLAG_NAPI_ENABLED,
++
++	/* The target accepted the last suspend request */
++	ATH10K_FLAG_HTC_SUSPEND_COMPLETE,
+ };
+ 
+ enum ath10k_cal_mode {
+diff --git a/drivers/net/wireless/ath/ath10k/htc.c b/drivers/net/wireless/ath/ath10k/htc.c
+index 821a12090ba9d..40d1432fd1308 100644
+--- a/drivers/net/wireless/ath/ath10k/htc.c
++++ b/drivers/net/wireless/ath/ath10k/htc.c
+@@ -557,10 +557,17 @@ static void ath10k_htc_control_rx_complete(struct ath10k *ar,
+ 		complete(&htc->ctl_resp);
+ 		break;
+ 	case ATH10K_HTC_MSG_SEND_SUSPEND_COMPLETE:
+-		htc->htc_ops.target_send_suspend_complete(ar);
++		htc->htc_ops.target_send_suspend_complete(ar, true);
++		break;
++	case ATH10K_HTC_MSG_NACK_SUSPEND:
++		htc->htc_ops.target_send_suspend_complete(ar, false);
++		break;
++	case ATH10K_HTC_MSG_WAKEUP_FROM_SUSPEND_ID:
++		ath10k_dbg(ar, ATH10K_DBG_HTC, "htc wakeup from suspend\n");
+ 		break;
+ 	default:
+-		ath10k_warn(ar, "ignoring unsolicited htc ep0 event\n");
++		ath10k_warn(ar, "ignoring unsolicited htc ep0 event %u\n",
++			    __le16_to_cpu(msg->hdr.message_id));
+ 		break;
+ 	}
+ 
+diff --git a/drivers/net/wireless/ath/ath10k/htc.h b/drivers/net/wireless/ath/ath10k/htc.h
+index 7ff665020015d..7dbbe22908146 100644
+--- a/drivers/net/wireless/ath/ath10k/htc.h
++++ b/drivers/net/wireless/ath/ath10k/htc.h
+@@ -99,7 +99,9 @@ enum ath10k_ath10k_htc_msg_id {
+ 	ATH10K_HTC_MSG_CONNECT_SERVICE_RESP_ID = 3,
+ 	ATH10K_HTC_MSG_SETUP_COMPLETE_ID       = 4,
+ 	ATH10K_HTC_MSG_SETUP_COMPLETE_EX_ID    = 5,
+-	ATH10K_HTC_MSG_SEND_SUSPEND_COMPLETE   = 6
++	ATH10K_HTC_MSG_SEND_SUSPEND_COMPLETE   = 6,
++	ATH10K_HTC_MSG_NACK_SUSPEND            = 7,
++	ATH10K_HTC_MSG_WAKEUP_FROM_SUSPEND_ID  = 8,
+ };
+ 
+ enum ath10k_htc_version {
+@@ -311,7 +313,7 @@ enum ath10k_htc_ep_id {
+ };
+ 
+ struct ath10k_htc_ops {
+-	void (*target_send_suspend_complete)(struct ath10k *ar);
++	void (*target_send_suspend_complete)(struct ath10k *ar, bool ack);
+ };
+ 
+ struct ath10k_htc_ep_ops {
+diff --git a/drivers/net/wireless/ath/ath10k/wow.c b/drivers/net/wireless/ath/ath10k/wow.c
+index 966c852e79b94..db9a33ef7b1b7 100644
+--- a/drivers/net/wireless/ath/ath10k/wow.c
++++ b/drivers/net/wireless/ath/ath10k/wow.c
+@@ -519,6 +519,7 @@ static int ath10k_wow_enable(struct ath10k *ar)
+ 
+ 	lockdep_assert_held(&ar->conf_mutex);
+ 
++	clear_bit(ATH10K_FLAG_HTC_SUSPEND_COMPLETE, &ar->dev_flags);
+ 	reinit_completion(&ar->target_suspend);
+ 
+ 	ret = ath10k_wmi_wow_enable(ar);
+@@ -533,6 +534,10 @@ static int ath10k_wow_enable(struct ath10k *ar)
+ 		return -ETIMEDOUT;
+ 	}
+ 
++	/* A busy firmware refuses WoW and stays awake */
++	if (!test_bit(ATH10K_FLAG_HTC_SUSPEND_COMPLETE, &ar->dev_flags))
++		return -EAGAIN;
++
+ 	return 0;
+ }
+ 
+@@ -599,6 +604,13 @@ int ath10k_wow_op_suspend(struct ieee80211_hw *hw,
+ 	ath10k_mac_wait_tx_complete(ar);
+ 
+ 	ret = ath10k_wow_enable(ar);
++	if (ret == -EAGAIN) {
++		/* Abort the suspend rather than drop the connection */
++		ath10k_warn(ar, "wow refused by the firmware, aborting suspend\n");
++		ath10k_wow_cleanup(ar);
++		mutex_unlock(&ar->conf_mutex);
++		return -EBUSY;
++	}
+ 	if (ret) {
+ 		ath10k_warn(ar, "failed to start wow: %d\n", ret);
+ 		goto cleanup;

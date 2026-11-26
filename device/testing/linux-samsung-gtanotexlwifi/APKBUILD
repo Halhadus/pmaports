@@ -2,7 +2,7 @@
 maintainer="halhadus <eneshakans45@proton.me>"
 pkgname=linux-samsung-gtanotexlwifi
 pkgver=7.3.4
-pkgrel=0
+pkgrel=2
 pkgdesc="Mainline-based kernel for Samsung Galaxy Tab A 10.1 with S Pen"
 arch="aarch64"
 _carch="arm64"
@@ -149,6 +149,20 @@ source="
 	0135-mmc-dw-mmc-exynos-support-the-hs400-ultra-low-power-mode.patch
 	0137-media-i2c-sr259-leave-the-frame-length-to-the-sensor.patch
 	0138-power-supply-sm5703-charger-enable-input-current-regulation.patch
+	0139-power-supply-sm5703-fuelgauge-report-the-battery-every-30-s.patch
+	0140-wifi-ath10k-offer-wowlan-on-sdio-when-the-firmware-has-the-wow-service.patch
+	0141-wifi-ath10k-support-the-wowlan-any-trigger-and-offer-only-it-on-sdio.patch
+	0142-wifi-ath10k-recover-when-the-firmware-does-not-leave-wow.patch
+	0143-wifi-ath10k-disconnect-on-hardware-restart-for-qca9377-sdio.patch
+	0144-wifi-ath10k-abort-the-suspend-when-the-firmware-refuses-wow.patch
+	0145-wifi-ath10k-add-the-dtim-policy-vdev-parameter.patch
+	0146-wifi-ath10k-listen-to-fewer-beacons-in-wow.patch
+	0147-mmc-dw-mmc-exynos-use-the-extended-data-timeout-on-exynos7870.patch
+	0148-wifi-ath10k-set-offload-peers-for-qca9377-sdio.patch
+	0149-wifi-ath10k-offload-the-gtk-rekey-in-wow.patch
+	0150-wifi-ath10k-report-a-missed-gtk-rekey-in-wow.patch
+	0151-drm-bridge-samsung-dsim-enable-exynos7870-vsync-flush.patch
+	0152-phy-exynos5-usbdrd-bound-phy-config-array.patch
 	1001-arm64-dts-add-sm-p580.patch
 	1002-drm-panel-add-sm-p580.patch
 	1003-arm64-dts-p580-add-ap-thermistor.patch
@@ -324,4 +338,18 @@ cfeb58d1d1019260d267f4c7e156449aa1f80e8c55f8dcb2020825c1339e277304688cf8cf379795
 1f08e0e93b3ee76172b3b699ea35fd20b4d9a4589e8c79db1ae71adc3a762862a8af44be1f0bb02cab36d092c01d1e08034288667afb62b6a97eb325963c4207  1003-arm64-dts-p580-add-ap-thermistor.patch
 e03a83e00f9eec379dc3056f85a4eca644acdaf3c7a94dc0c4619e5e6195a88f327d470192ffddf8d2cda446856a7f386613fc28e7a60cc0ccf6290bfff82ab3  1004-media-i2c-preserve-camera-supply-order.patch
 64cf493a931a8e900b27cd53416f8cdd34a5f3c373263fba8dc5b8779b3f575801f463ee4ca9128ea6b6759d6b37b32ebc95c97911fc29f3d2980e6afee1b863  1005-arm64-dts-p580-add-panel-variants.patch
+3560cb01fb30c459e0addf64d3ee43cadc2cbaabe900c4b96b65469d5dc0aba673e52a510e53b4019b1df7564976fe8b7a9d7a10e2c925dad1ead59fa636209d  0139-power-supply-sm5703-fuelgauge-report-the-battery-every-30-s.patch
+6dd64272b2e714c1b1b01880d764b9d568e751120f03b1059e7570f1cfa4cc76e28ec6d88b3519ce2dbfce57dac57fb36fe710b17d5c23b26b57e7c4cfd2317e  0140-wifi-ath10k-offer-wowlan-on-sdio-when-the-firmware-has-the-wow-service.patch
+18c33d78b473094e9de0e0d89148e96214c1c643383104f61cbcb35d5c45ca40a23fcb11142654a31a15a8774ff4fc570f83b85315ce52061f7d2c288c7bdb86  0141-wifi-ath10k-support-the-wowlan-any-trigger-and-offer-only-it-on-sdio.patch
+9863237c32dd12b3786f06ef561902827652af1f66d28f76c3b5ab5b8db1eaf6350f5f03079cd6fe81e952e8f4b73a4719f9fdf2a7c29e13eff98d70a7587340  0142-wifi-ath10k-recover-when-the-firmware-does-not-leave-wow.patch
+1f475f403e0decab1bfcd08394c535d4a43cd10a0e36437b2a9b814ae6729ad714c15bf72b2cf01d8d9650e233330d09b84bb21f87b646d49b21ed6b4ebd1239  0143-wifi-ath10k-disconnect-on-hardware-restart-for-qca9377-sdio.patch
+3419683e8a8a68e8bf97ef7440bf0f275f76fff7ed66fe89c08a49186bd4bc095107f05ccfb7f6f8bd8b16775c7260739d100041a927834aa3d2399509f3548d  0144-wifi-ath10k-abort-the-suspend-when-the-firmware-refuses-wow.patch
+7b746303d44bb0a7c0700b8a096dffad704d42407d3ee64c1de9cafcbc6a613e6e96a49016f3155779b19539e7107171fbaa2337a2783557f2b005cd04879807  0145-wifi-ath10k-add-the-dtim-policy-vdev-parameter.patch
+1816432b2bb9a63b2970e444942a037cd4fa1bf0b97c5a2a0bd15dd99d112f9b7c8d2df6d0dc40b80c93d433b72f058f20906dd03e29974bd96a0bc12e88f8e7  0146-wifi-ath10k-listen-to-fewer-beacons-in-wow.patch
+26f319eaba6b94096569b60a4dbe425c429d8f02bc38db7db011010b67f49aaf464d6d64d70d99b5f6840c7c6aa25a254a9537db63d6aba44a13ac905fd7a51a  0147-mmc-dw-mmc-exynos-use-the-extended-data-timeout-on-exynos7870.patch
+4edd41ff65f738a78a9cf1f0b2995c8b0af0a544648f07cc9fd37f5fb406754956f89bd4c81ab7324498cee418b25643d70b317e7219543f4bfe2a8705913945  0148-wifi-ath10k-set-offload-peers-for-qca9377-sdio.patch
+3ffba87eb9d662e690a2a71126ab4d04551c979720e45c7a9efcdf4745478eb2b25f1969e71a9c98f120780bee0cae0c283f413d09964b3c6927d65ec5ec3cad  0149-wifi-ath10k-offload-the-gtk-rekey-in-wow.patch
+82cb83110f27bf62266439f84df59f1dc17ce15e6fa0d8ffcbe174091da8ac08bcedd6dd0be2cd44cc9f2e25365e2e19f80600a018f52134313db863899f892b  0150-wifi-ath10k-report-a-missed-gtk-rekey-in-wow.patch
+282f652875b2f74cd769ef86d2c3cd5c46ef72ae1239f3abe816aa3d13bbab1a9f68e848accfe34afd7c56133cfa5300295fd9ea32aa716bbfce83dec17dd511  0151-drm-bridge-samsung-dsim-enable-exynos7870-vsync-flush.patch
+2fd12cf8b89daababc4e785b6c2ea1da9e95815a89af62492727cf5d08301b17f76f026ac4a4af41469dabb5338d8f5f15fd31db7e0aaddbe5400d494cea3900  0152-phy-exynos5-usbdrd-bound-phy-config-array.patch
 "

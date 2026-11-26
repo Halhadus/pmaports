@@ -1,0 +1,25 @@
+From: Kaustabh Chakraborty <kauschluss@disroot.org>
+Subject: [PATCH] drm/bridge: samsung-dsim: enable MFLUSH_VS for Exynos7870
+
+Exynos7870 has an active-high MFLUSH_VS bit. Set it in video mode to
+avoid display aberrations after panel enable. Backport only this fix;
+keep the P580 PLL sequencing and bootloader handover unchanged.
+
+Link: https://lore.kernel.org/all/20260809-exynos-dsim-fixes-v5-1-6e63dc6c238f@disroot.org/
+Tested-by: Marek Szyprowski <m.szyprowski@samsung.com>
+Signed-off-by: Kaustabh Chakraborty <kauschluss@disroot.org>
+---
+diff --git a/drivers/gpu/drm/bridge/samsung-dsim.c b/drivers/gpu/drm/bridge/samsung-dsim.c
+--- a/drivers/gpu/drm/bridge/samsung-dsim.c
++++ b/drivers/gpu/drm/bridge/samsung-dsim.c
+@@ -1116,6 +1116,10 @@
+ 			reg |= DSIM_HBP_DISABLE_MODE;
+ 		if (dsi->mode_flags & MIPI_DSI_MODE_VIDEO_NO_HSA)
+ 			reg |= DSIM_HSA_DISABLE_MODE;
++
++		/* Exynos7870 uses active-high FIFO flushing at VSYNC. */
++		if (dsi->plat_data->hw_type == DSIM_TYPE_EXYNOS7870)
++			reg |= DSIM_MFLUSH_VS;
+ 	}
+ 
+ 	if (dsi->mode_flags & MIPI_DSI_MODE_NO_EOT_PACKET)

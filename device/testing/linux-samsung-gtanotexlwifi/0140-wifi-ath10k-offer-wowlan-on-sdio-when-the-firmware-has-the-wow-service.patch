@@ -1,0 +1,46 @@
+From 0b99e13c8de5b42c241137b70bfa647dd649a687 Mon Sep 17 00:00:00 2001
+From: Alessandro Fontana <alessandro.fontana@pm.me>
+Date: Tue, 10 Nov 2026 18:27:07 +0100
+Subject: [PATCH] wifi: ath10k: offer WoWLAN on SDIO when the firmware has the
+ WOW service
+
+The QCA9377 SDIO firmware in linux-firmware (WLAN.TF.1.1.1-00061)
+reports WMI_SERVICE_WOW in its service ready event, but its firmware-5
+container does not carry ATH10K_FW_FEATURE_WOWLAN_SUPPORT, so ath10k
+never registers WoWLAN and cfg80211 disconnects on every system
+suspend.
+
+On SDIO trust the service map, and set the feature flag that the
+suspend and resume paths check again.
+
+Assisted-by: LLM
+Signed-off-by: Alessandro Fontana <alessandro.fontana@pm.me>
+---
+ drivers/net/wireless/ath/ath10k/wow.c | 14 ++++++++++++++
+ 1 file changed, 14 insertions(+)
+
+diff --git a/drivers/net/wireless/ath/ath10k/wow.c b/drivers/net/wireless/ath/ath10k/wow.c
+index 49e18fa095bd7..6f054269f7455 100644
+--- a/drivers/net/wireless/ath/ath10k/wow.c
++++ b/drivers/net/wireless/ath/ath10k/wow.c
+@@ -674,6 +674,20 @@ int ath10k_wow_op_resume(struct ieee80211_hw *hw)
+ 
+ int ath10k_wow_init(struct ath10k *ar)
+ {
++	/*
++	 * The QCA9377 SDIO firmware in linux-firmware reports the WOW service
++	 * but its container does not carry the feature flag. On SDIO the
++	 * service is what counts: set the flag, which the suspend and wakeup
++	 * paths check again.
++	 */
++	if (!test_bit(ATH10K_FW_FEATURE_WOWLAN_SUPPORT,
++		      ar->running_fw->fw_file.fw_features) &&
++	    ar->hif.bus == ATH10K_BUS_SDIO &&
++	    test_bit(WMI_SERVICE_WOW, ar->wmi.svc_map) &&
++	    ar->running_fw == &ar->normal_mode_fw)
++		__set_bit(ATH10K_FW_FEATURE_WOWLAN_SUPPORT,
++			  ar->normal_mode_fw.fw_file.fw_features);
++
+ 	if (!test_bit(ATH10K_FW_FEATURE_WOWLAN_SUPPORT,
+ 		      ar->running_fw->fw_file.fw_features))
+ 		return 0;

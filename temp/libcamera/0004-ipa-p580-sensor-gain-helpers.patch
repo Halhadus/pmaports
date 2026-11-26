@@ -10,7 +10,7 @@ diff --git a/src/ipa/libipa/camera_sensor_helper.cpp b/src/ipa/libipa/camera_sen
 index 359040e..09fa543 100644
 --- a/src/ipa/libipa/camera_sensor_helper.cpp
 +++ b/src/ipa/libipa/camera_sensor_helper.cpp
-@@ -887,6 +887,26 @@ public:
+@@ -887,6 +887,27 @@ public:
  };
  REGISTER_CAMERA_SENSOR_HELPER("ov13858", CameraSensorHelperOv13858)
  
@@ -19,6 +19,7 @@ index 359040e..09fa543 100644
 +public:
 +	CameraSensorHelperS5k4h5yc()
 +	{
++		blackLevel_ = 4096; /* SMIA pedestal: 64 at 10 bits. */
 +		gain_ = AnalogueGainLinear{ 1, 0, 0, 32 };
 +	}
 +};

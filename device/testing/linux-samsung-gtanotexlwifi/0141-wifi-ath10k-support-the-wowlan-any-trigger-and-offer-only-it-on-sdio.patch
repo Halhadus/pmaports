@@ -1,0 +1,75 @@
+From 10e6bbedc9b0c831a2dd3cf74aae86663a971a67 Mon Sep 17 00:00:00 2001
+From: Alessandro Fontana <alessandro.fontana@pm.me>
+Date: Tue, 10 Nov 2026 18:27:17 +0100
+Subject: [PATCH] wifi: ath10k: support the WoWLAN any trigger, and offer only
+ it on SDIO
+
+Unless the "any" trigger is set, mac80211 tears down every Block Ack
+session before calling the driver's suspend, and for a receive session
+it sends a DELBA to the AP. On ath10k the firmware owns the receive
+sessions: it sets them up with the AP and reports them to the host, and
+ath10k does not forward the teardown. The firmware is left with a
+session the AP has dropped. The QCA9377 SDIO firmware then asserts on
+the next frame it receives in WoW, and the host finds it dead when it
+resumes.
+
+Advertise WIPHY_WOWLAN_ANY, which keeps the device operating as it is,
+and wake the host on disconnection as with the disconnect trigger. On
+SDIO offer "any" alone: a request for another trigger is then refused
+by cfg80211 instead of leading to the teardown. On a Galaxy Tab A 10.1
+(SM-T580) the association now survives s2idle with traffic arriving
+while suspended.
+
+Assisted-by: LLM
+Signed-off-by: Alessandro Fontana <alessandro.fontana@pm.me>
+---
+ drivers/net/wireless/ath/ath10k/wow.c | 22 ++++++++++++++++++++--
+ 1 file changed, 20 insertions(+), 2 deletions(-)
+
+diff --git a/drivers/net/wireless/ath/ath10k/wow.c b/drivers/net/wireless/ath/ath10k/wow.c
+index 6f054269f7455..937c9ede4d7f0 100644
+--- a/drivers/net/wireless/ath/ath10k/wow.c
++++ b/drivers/net/wireless/ath/ath10k/wow.c
+@@ -15,7 +15,8 @@
+ #include "wmi-ops.h"
+ 
+ static const struct wiphy_wowlan_support ath10k_wowlan_support = {
+-	.flags = WIPHY_WOWLAN_DISCONNECT |
++	.flags = WIPHY_WOWLAN_ANY |
++		 WIPHY_WOWLAN_DISCONNECT |
+ 		 WIPHY_WOWLAN_MAGIC_PKT,
+ 	.pattern_min_len = WOW_MIN_PATTERN_SIZE,
+ 	.pattern_max_len = WOW_MAX_PATTERN_SIZE,
+@@ -347,7 +348,11 @@ static int ath10k_vif_wow_set_wakeups(struct ath10k_vif *arvif,
+ 		__set_bit(WOW_RA_MATCH_EVENT, &wow_mask);
+ 		break;
+ 	case WMI_VDEV_TYPE_STA:
+-		if (wowlan->disconnect) {
++		/*
++		 * "any" keeps the station operating as it is, so the firmware
++		 * keeps watching the link and wakes the host if it is lost.
++		 */
++		if (wowlan->disconnect || wowlan->any) {
+ 			__set_bit(WOW_DEAUTH_RECVD_EVENT, &wow_mask);
+ 			__set_bit(WOW_DISASSOC_RECVD_EVENT, &wow_mask);
+ 			__set_bit(WOW_BMISS_EVENT, &wow_mask);
+@@ -708,6 +713,19 @@ int ath10k_wow_init(struct ath10k *ar)
+ 	}
+ 
+ 	ar->wow.wowlan_support.n_patterns = ar->wow.max_num_patterns;
++
++	/*
++	 * With any trigger but "any", mac80211 tears down the Block Ack
++	 * sessions before suspend, behind the back of the firmware that owns
++	 * them, and the QCA9377 SDIO firmware asserts on the next frame it
++	 * receives in WoW. On SDIO offer "any" alone, so that no request from
++	 * user space can lead there.
++	 */
++	if (ar->hif.bus == ATH10K_BUS_SDIO) {
++		ar->wow.wowlan_support.flags = WIPHY_WOWLAN_ANY;
++		ar->wow.wowlan_support.n_patterns = 0;
++	}
++
+ 	ar->hw->wiphy->wowlan = &ar->wow.wowlan_support;
+ 
+ 	device_set_wakeup_capable(ar->dev, true);

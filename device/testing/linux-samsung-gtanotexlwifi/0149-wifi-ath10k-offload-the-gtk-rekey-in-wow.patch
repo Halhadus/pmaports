@@ -1,0 +1,435 @@
+From 323c0ad850d05c4771772eef67392c2c9f8c9901 Mon Sep 17 00:00:00 2001
+From: Alessandro Fontana <alessandro.fontana@pm.me>
+Date: Tue, 17 Nov 2026 11:56:07 +0100
+Subject: [PATCH] wifi: ath10k: offload the GTK rekey in WoW
+
+On boards where the firmware has no wakeup line to the host, such as
+QCA9377 SDIO here, the host never sees the group key handshake while
+in WoW. The AP retries message 1, gives up and drops the station, and
+the connection is lost at every group key rotation done while the
+system sleeps.
+
+Implement set_rekey_data and pass the KEK, KCK and replay counter to
+the firmware with WMI_GTK_OFFLOAD_CMDID when entering WoW, so that it
+can answer the handshake itself. On resume request the status and
+disable the offload; when the firmware reports a refresh, store its
+replay counter and notify user space with ieee80211_gtk_rekey_notify().
+Only the WMI TLV interface implements the command.
+
+Assisted-by: LLM
+Signed-off-by: Alessandro Fontana <alessandro.fontana@pm.me>
+---
+ drivers/net/wireless/ath/ath10k/core.h    | 11 +++
+ drivers/net/wireless/ath/ath10k/mac.c     |  3 +
+ drivers/net/wireless/ath/ath10k/wmi-ops.h | 22 ++++++
+ drivers/net/wireless/ath/ath10k/wmi-tlv.c | 92 +++++++++++++++++++++-
+ drivers/net/wireless/ath/ath10k/wmi-tlv.h | 19 +++++
+ drivers/net/wireless/ath/ath10k/wmi.h     |  4 +
+ drivers/net/wireless/ath/ath10k/wow.c     | 95 +++++++++++++++++++++++
+ drivers/net/wireless/ath/ath10k/wow.h     |  3 +
+ 8 files changed, 248 insertions(+), 1 deletion(-)
+
+diff --git a/drivers/net/wireless/ath/ath10k/core.h b/drivers/net/wireless/ath/ath10k/core.h
+index 5f43e526d2704..255b15571e1f3 100644
+--- a/drivers/net/wireless/ath/ath10k/core.h
++++ b/drivers/net/wireless/ath/ath10k/core.h
+@@ -640,6 +640,17 @@ struct ath10k_vif {
+ 	u32 rate_code[ATH10K_TID_MAX];
+ 	int rtscts[ATH10K_TID_MAX];
+ 	u32 tids_rst;
++
++	/* GTK rekey offload in WoW; replay_ctr protected by data_lock,
++	 * the rest by conf_mutex
++	 */
++	struct {
++		u8 kek[NL80211_KEK_LEN];
++		u8 kck[NL80211_KCK_LEN];
++		u64 replay_ctr;
++		bool valid;
++		bool offloaded;
++	} rekey_data;
+ };
+ 
+ struct ath10k_vif_iter {
+diff --git a/drivers/net/wireless/ath/ath10k/mac.c b/drivers/net/wireless/ath/ath10k/mac.c
+index 1a0e32b40b0bd..0434f66270b25 100644
+--- a/drivers/net/wireless/ath/ath10k/mac.c
++++ b/drivers/net/wireless/ath/ath10k/mac.c
+@@ -3205,6 +3205,8 @@ static void ath10k_bss_disassoc(struct ieee80211_hw *hw,
+ 
+ 	arvif->def_wep_key_idx = -1;
+ 
++	memset(&arvif->rekey_data, 0, sizeof(arvif->rekey_data));
++
+ 	ret = ath10k_mac_vif_recalc_txbf(ar, vif, vht_cap);
+ 	if (ret) {
+ 		ath10k_warn(ar, "failed to recalc txbf for vdev %i: %d\n",
+@@ -9522,6 +9524,7 @@ static const struct ieee80211_ops ath10k_ops = {
+ 	.suspend			= ath10k_wow_op_suspend,
+ 	.resume				= ath10k_wow_op_resume,
+ 	.set_wakeup			= ath10k_wow_op_set_wakeup,
++	.set_rekey_data			= ath10k_wow_op_set_rekey_data,
+ 	.sched_scan_start		= ath10k_sched_scan_start,
+ 	.sched_scan_stop		= ath10k_sched_scan_stop,
+ #endif
+diff --git a/drivers/net/wireless/ath/ath10k/wmi-ops.h b/drivers/net/wireless/ath/ath10k/wmi-ops.h
+index f3f6b5954b270..6aca2f064ef6e 100644
+--- a/drivers/net/wireless/ath/ath10k/wmi-ops.h
++++ b/drivers/net/wireless/ath/ath10k/wmi-ops.h
+@@ -187,6 +187,9 @@ struct wmi_ops {
+ 					       int pattern_offset);
+ 	struct sk_buff *(*gen_wow_del_pattern)(struct ath10k *ar, u32 vdev_id,
+ 					       u32 pattern_id);
++	struct sk_buff *(*gen_gtk_offload)(struct ath10k *ar, u32 vdev_id,
++					   u32 flags, const u8 *kek,
++					   const u8 *kck, u64 replay_ctr);
+ 	struct sk_buff *(*gen_update_fw_tdls_state)(struct ath10k *ar,
+ 						    u32 vdev_id,
+ 						    enum wmi_tdls_state state);
+@@ -1443,6 +1446,25 @@ ath10k_wmi_wow_add_pattern(struct ath10k *ar, u32 vdev_id, u32 pattern_id,
+ 	return ath10k_wmi_cmd_send(ar, skb, cmd_id);
+ }
+ 
++static inline int
++ath10k_wmi_gtk_offload(struct ath10k *ar, u32 vdev_id, u32 flags,
++		       const u8 *kek, const u8 *kck, u64 replay_ctr)
++{
++	struct sk_buff *skb;
++	u32 cmd_id;
++
++	if (!ar->wmi.ops->gen_gtk_offload)
++		return -EOPNOTSUPP;
++
++	skb = ar->wmi.ops->gen_gtk_offload(ar, vdev_id, flags, kek, kck,
++					   replay_ctr);
++	if (IS_ERR(skb))
++		return PTR_ERR(skb);
++
++	cmd_id = ar->wmi.cmd->gtk_offload_cmdid;
++	return ath10k_wmi_cmd_send(ar, skb, cmd_id);
++}
++
+ static inline int
+ ath10k_wmi_wow_del_pattern(struct ath10k *ar, u32 vdev_id, u32 pattern_id)
+ {
+diff --git a/drivers/net/wireless/ath/ath10k/wmi-tlv.c b/drivers/net/wireless/ath/ath10k/wmi-tlv.c
+index 4aca912bb42c1..6db8b1a22a2cf 100644
+--- a/drivers/net/wireless/ath/ath10k/wmi-tlv.c
++++ b/drivers/net/wireless/ath/ath10k/wmi-tlv.c
+@@ -66,6 +66,8 @@ static const struct wmi_tlv_policy wmi_tlv_policies[] = {
+ 		= { .min_len = sizeof(struct wmi_tlv_wow_event_info) },
+ 	[WMI_TLV_TAG_STRUCT_TX_PAUSE_EVENT]
+ 		= { .min_len = sizeof(struct wmi_tlv_tx_pause_ev) },
++	[WMI_TLV_TAG_STRUCT_GTK_OFFLOAD_STATUS_EVENT]
++		= { .min_len = sizeof(struct wmi_tlv_gtk_offload_status_ev) },
+ };
+ 
+ static int
+@@ -502,6 +504,63 @@ static int ath10k_wmi_tlv_event_tx_pause(struct ath10k *ar,
+ 	return 0;
+ }
+ 
++static void ath10k_wmi_tlv_event_gtk_offload_status(struct ath10k *ar,
++						    struct sk_buff *skb)
++{
++	const struct wmi_tlv_gtk_offload_status_ev *ev;
++	struct ath10k_vif *arvif;
++	__be64 replay_ctr_be;
++	u64 replay_ctr;
++	const void **tb;
++	int ret;
++
++	tb = ath10k_wmi_tlv_parse_alloc(ar, skb->data, skb->len, GFP_ATOMIC);
++	if (IS_ERR(tb)) {
++		ret = PTR_ERR(tb);
++		ath10k_warn(ar, "failed to parse gtk offload status event: %d\n",
++			    ret);
++		return;
++	}
++
++	ev = tb[WMI_TLV_TAG_STRUCT_GTK_OFFLOAD_STATUS_EVENT];
++	if (!ev) {
++		kfree(tb);
++		return;
++	}
++
++	replay_ctr = __le64_to_cpu(ev->replay_ctr);
++
++	ath10k_dbg(ar, ATH10K_DBG_WMI,
++		   "wmi tlv gtk offload status vdev %u flags 0x%08x refresh_cnt %u replay_ctr %llu\n",
++		   __le32_to_cpu(ev->vdev_id), __le32_to_cpu(ev->flags),
++		   __le32_to_cpu(ev->refresh_cnt), replay_ctr);
++
++	rcu_read_lock();
++
++	arvif = ath10k_get_arvif(ar, __le32_to_cpu(ev->vdev_id));
++	if (!arvif || arvif->vdev_type != WMI_VDEV_TYPE_STA)
++		goto out;
++
++	spin_lock_bh(&ar->data_lock);
++	if (replay_ctr <= arvif->rekey_data.replay_ctr) {
++		spin_unlock_bh(&ar->data_lock);
++		goto out;
++	}
++	arvif->rekey_data.replay_ctr = replay_ctr;
++	spin_unlock_bh(&ar->data_lock);
++
++	if (!__le32_to_cpu(ev->refresh_cnt))
++		goto out;
++
++	/* user space expects the replay counter in big endian */
++	replay_ctr_be = cpu_to_be64(replay_ctr);
++	ieee80211_gtk_rekey_notify(arvif->vif, arvif->bssid,
++				   (const u8 *)&replay_ctr_be, GFP_ATOMIC);
++out:
++	rcu_read_unlock();
++	kfree(tb);
++}
++
+ static void ath10k_wmi_tlv_event_rfkill_state_change(struct ath10k *ar,
+ 						     struct sk_buff *skb)
+ {
+@@ -750,7 +809,7 @@ static void ath10k_wmi_tlv_op_rx(struct ath10k *ar, struct sk_buff *skb)
+ 		ath10k_wmi_event_pdev_ftm_intg(ar, skb);
+ 		break;
+ 	case WMI_TLV_GTK_OFFLOAD_STATUS_EVENTID:
+-		ath10k_wmi_event_gtk_offload_status(ar, skb);
++		ath10k_wmi_tlv_event_gtk_offload_status(ar, skb);
+ 		break;
+ 	case WMI_TLV_GTK_REKEY_FAIL_EVENTID:
+ 		ath10k_wmi_event_gtk_rekey_fail(ar, skb);
+@@ -3744,6 +3803,36 @@ ath10k_wmi_tlv_gen_wow_host_wakeup_ind(struct ath10k *ar)
+ 	return skb;
+ }
+ 
++static struct sk_buff *
++ath10k_wmi_tlv_op_gen_gtk_offload(struct ath10k *ar, u32 vdev_id, u32 flags,
++				  const u8 *kek, const u8 *kck, u64 replay_ctr)
++{
++	struct wmi_tlv_gtk_offload_cmd *cmd;
++	struct wmi_tlv *tlv;
++	struct sk_buff *skb;
++
++	skb = ath10k_wmi_alloc_skb(ar, sizeof(*tlv) + sizeof(*cmd));
++	if (!skb)
++		return ERR_PTR(-ENOMEM);
++
++	tlv = (void *)skb->data;
++	tlv->tag = __cpu_to_le16(WMI_TLV_TAG_STRUCT_GTK_OFFLOAD_CMD);
++	tlv->len = __cpu_to_le16(sizeof(*cmd));
++	cmd = (void *)tlv->value;
++
++	cmd->vdev_id = __cpu_to_le32(vdev_id);
++	cmd->flags = __cpu_to_le32(flags);
++	if (flags & WMI_GTK_OFFLOAD_ENABLE_OPCODE) {
++		memcpy(cmd->kek, kek, sizeof(cmd->kek));
++		memcpy(cmd->kck, kck, sizeof(cmd->kck));
++		cmd->replay_ctr = __cpu_to_le64(replay_ctr);
++	}
++
++	ath10k_dbg(ar, ATH10K_DBG_WMI, "wmi tlv gtk offload vdev %u flags 0x%08x\n",
++		   vdev_id, flags);
++	return skb;
++}
++
+ static struct sk_buff *
+ ath10k_wmi_tlv_op_gen_wow_add_pattern(struct ath10k *ar, u32 vdev_id,
+ 				      u32 pattern_id, const u8 *pattern,
+@@ -4615,6 +4704,7 @@ static const struct wmi_ops wmi_tlv_ops = {
+ 	.gen_wow_add_wakeup_event = ath10k_wmi_tlv_op_gen_wow_add_wakeup_event,
+ 	.gen_wow_host_wakeup_ind = ath10k_wmi_tlv_gen_wow_host_wakeup_ind,
+ 	.gen_wow_add_pattern = ath10k_wmi_tlv_op_gen_wow_add_pattern,
++	.gen_gtk_offload = ath10k_wmi_tlv_op_gen_gtk_offload,
+ 	.gen_wow_del_pattern = ath10k_wmi_tlv_op_gen_wow_del_pattern,
+ 	.gen_wow_config_pno = ath10k_wmi_tlv_op_gen_config_pno,
+ 	.gen_update_fw_tdls_state = ath10k_wmi_tlv_op_gen_update_fw_tdls_state,
+diff --git a/drivers/net/wireless/ath/ath10k/wmi-tlv.h b/drivers/net/wireless/ath/ath10k/wmi-tlv.h
+index ea18ed8939db3..53d38ba529150 100644
+--- a/drivers/net/wireless/ath/ath10k/wmi-tlv.h
++++ b/drivers/net/wireless/ath/ath10k/wmi-tlv.h
+@@ -2416,6 +2416,25 @@ struct wmi_tlv_rfkill_state_change_ev {
+ 	__le32 radio_state;
+ };
+ 
++#define WMI_TLV_GTK_OFFLOAD_KEK_BYTES	16
++#define WMI_TLV_GTK_OFFLOAD_KCK_BYTES	16
++
++struct wmi_tlv_gtk_offload_cmd {
++	__le32 vdev_id;
++	__le32 flags;
++	u8 kek[WMI_TLV_GTK_OFFLOAD_KEK_BYTES];
++	u8 kck[WMI_TLV_GTK_OFFLOAD_KCK_BYTES];
++	__le64 replay_ctr;
++} __packed;
++
++/* Followed by the IGTK, which this driver does not use */
++struct wmi_tlv_gtk_offload_status_ev {
++	__le32 vdev_id;
++	__le32 flags;
++	__le32 refresh_cnt;
++	__le64 replay_ctr;
++} __packed;
++
+ void ath10k_wmi_tlv_attach(struct ath10k *ar);
+ 
+ enum wmi_nlo_auth_algorithm {
+diff --git a/drivers/net/wireless/ath/ath10k/wmi.h b/drivers/net/wireless/ath/ath10k/wmi.h
+index eb5388f611d4b..38fef790b2dd3 100644
+--- a/drivers/net/wireless/ath/ath10k/wmi.h
++++ b/drivers/net/wireless/ath/ath10k/wmi.h
+@@ -6975,6 +6975,10 @@ struct wmi_pdev_bss_chan_info_event {
+ } __packed;
+ 
+ /* WOW structures */
++#define WMI_GTK_OFFLOAD_ENABLE_OPCODE		0x01000000
++#define WMI_GTK_OFFLOAD_DISABLE_OPCODE		0x02000000
++#define WMI_GTK_OFFLOAD_REQUEST_STATUS_OPCODE	0x04000000
++
+ enum wmi_wow_wakeup_event {
+ 	WOW_BMISS_EVENT = 0,
+ 	WOW_BETTER_AP_EVENT,
+diff --git a/drivers/net/wireless/ath/ath10k/wow.c b/drivers/net/wireless/ath/ath10k/wow.c
+index be78e74f6041c..0fdce3b7f845c 100644
+--- a/drivers/net/wireless/ath/ath10k/wow.c
++++ b/drivers/net/wireless/ath/ath10k/wow.c
+@@ -614,6 +614,96 @@ static void ath10k_wow_set_suspend_dtim(struct ath10k *ar, bool suspend)
+ 	}
+ }
+ 
++/*
++ * Without a wakeup line to the host (QCA9377 SDIO on this board), the host
++ * never sees the group key handshake while in WoW: the AP gives up and drops
++ * the station. Let the firmware answer it with the KEK and KCK of the
++ * current PTK; on resume read back the replay counter and pass it on.
++ */
++static void ath10k_wow_gtk_offload(struct ath10k *ar, bool enable)
++{
++	struct ath10k_vif *arvif;
++	u64 replay_ctr;
++	int ret;
++
++	lockdep_assert_held(&ar->conf_mutex);
++
++	if (!test_bit(WMI_SERVICE_GTK_OFFLOAD, ar->wmi.svc_map))
++		return;
++
++	list_for_each_entry(arvif, &ar->arvifs, list) {
++		if (arvif->vdev_type != WMI_VDEV_TYPE_STA || !arvif->is_up)
++			continue;
++
++		if (enable) {
++			if (!arvif->rekey_data.valid)
++				continue;
++
++			spin_lock_bh(&ar->data_lock);
++			replay_ctr = arvif->rekey_data.replay_ctr;
++			spin_unlock_bh(&ar->data_lock);
++
++			ret = ath10k_wmi_gtk_offload(ar, arvif->vdev_id,
++						     WMI_GTK_OFFLOAD_ENABLE_OPCODE,
++						     arvif->rekey_data.kek,
++						     arvif->rekey_data.kck,
++						     replay_ctr);
++			if (ret) {
++				ath10k_warn(ar, "failed to enable gtk offload on vdev %i: %d\n",
++					    arvif->vdev_id, ret);
++				continue;
++			}
++			arvif->rekey_data.offloaded = true;
++			continue;
++		}
++
++		if (!arvif->rekey_data.offloaded)
++			continue;
++		arvif->rekey_data.offloaded = false;
++
++		/* The status event comes before the disable takes effect */
++		ret = ath10k_wmi_gtk_offload(ar, arvif->vdev_id,
++					     WMI_GTK_OFFLOAD_REQUEST_STATUS_OPCODE,
++					     NULL, NULL, 0);
++		if (ret)
++			ath10k_warn(ar, "failed to request gtk offload status on vdev %i: %d\n",
++				    arvif->vdev_id, ret);
++
++		ret = ath10k_wmi_gtk_offload(ar, arvif->vdev_id,
++					     WMI_GTK_OFFLOAD_DISABLE_OPCODE,
++					     NULL, NULL, 0);
++		if (ret)
++			ath10k_warn(ar, "failed to disable gtk offload on vdev %i: %d\n",
++				    arvif->vdev_id, ret);
++	}
++}
++
++void ath10k_wow_op_set_rekey_data(struct ieee80211_hw *hw,
++				  struct ieee80211_vif *vif,
++				  struct cfg80211_gtk_rekey_data *data)
++{
++	struct ath10k *ar = hw->priv;
++	struct ath10k_vif *arvif = (void *)vif->drv_priv;
++
++	/* The firmware takes 16 byte keys only */
++	if (data->kek_len != NL80211_KEK_LEN ||
++	    data->kck_len != NL80211_KCK_LEN)
++		return;
++
++	mutex_lock(&ar->conf_mutex);
++
++	memcpy(arvif->rekey_data.kek, data->kek, NL80211_KEK_LEN);
++	memcpy(arvif->rekey_data.kck, data->kck, NL80211_KCK_LEN);
++
++	spin_lock_bh(&ar->data_lock);
++	arvif->rekey_data.replay_ctr = be64_to_cpup((const __be64 *)data->replay_ctr);
++	spin_unlock_bh(&ar->data_lock);
++
++	arvif->rekey_data.valid = true;
++
++	mutex_unlock(&ar->conf_mutex);
++}
++
+ int ath10k_wow_op_suspend(struct ieee80211_hw *hw,
+ 			  struct cfg80211_wowlan *wowlan)
+ {
+@@ -654,10 +744,13 @@ int ath10k_wow_op_suspend(struct ieee80211_hw *hw,
+ 
+ 	ath10k_wow_set_suspend_dtim(ar, true);
+ 
++	ath10k_wow_gtk_offload(ar, true);
++
+ 	ret = ath10k_wow_enable(ar);
+ 	if (ret == -EAGAIN) {
+ 		/* Abort the suspend rather than drop the connection */
+ 		ath10k_warn(ar, "wow refused by the firmware, aborting suspend\n");
++		ath10k_wow_gtk_offload(ar, false);
+ 		ath10k_wow_set_suspend_dtim(ar, false);
+ 		ath10k_wow_cleanup(ar);
+ 		mutex_unlock(&ar->conf_mutex);
+@@ -680,6 +773,7 @@ int ath10k_wow_op_suspend(struct ieee80211_hw *hw,
+ 	ath10k_wow_wakeup(ar);
+ 
+ restore_dtim:
++	ath10k_wow_gtk_offload(ar, false);
+ 	ath10k_wow_set_suspend_dtim(ar, false);
+ 
+ cleanup:
+@@ -730,6 +824,7 @@ int ath10k_wow_op_resume(struct ieee80211_hw *hw)
+ 		goto exit;
+ 	}
+ 
++	ath10k_wow_gtk_offload(ar, false);
+ 	ath10k_wow_set_suspend_dtim(ar, false);
+ 
+ 	ret = ath10k_wow_nlo_cleanup(ar);
+diff --git a/drivers/net/wireless/ath/ath10k/wow.h b/drivers/net/wireless/ath/ath10k/wow.h
+index 3546877dc7aa4..004a7420aac58 100644
+--- a/drivers/net/wireless/ath/ath10k/wow.h
++++ b/drivers/net/wireless/ath/ath10k/wow.h
+@@ -18,6 +18,9 @@ int ath10k_wow_op_suspend(struct ieee80211_hw *hw,
+ 			  struct cfg80211_wowlan *wowlan);
+ int ath10k_wow_op_resume(struct ieee80211_hw *hw);
+ void ath10k_wow_op_set_wakeup(struct ieee80211_hw *hw, bool enabled);
++void ath10k_wow_op_set_rekey_data(struct ieee80211_hw *hw,
++				  struct ieee80211_vif *vif,
++				  struct cfg80211_gtk_rekey_data *data);
+ int ath10k_sched_scan_start(struct ieee80211_hw *hw, struct ieee80211_vif *vif,
+ 			    struct cfg80211_sched_scan_request *req,
+ 			    struct ieee80211_scan_ies *ies);

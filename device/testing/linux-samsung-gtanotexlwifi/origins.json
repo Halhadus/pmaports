@@ -1,6 +1,6 @@
 {
   "repository": "https://github.com/alessandro-fontana/linux-exynos7870",
-  "revision": "d1979ff14a1d00807c7b05faef3330967fa60d3a",
+  "revision": "70676211b954eefc79ee71178c097bff96e43676",
   "patches": [
     {
       "patch": "0001-input-stmfts-support-the-fts8-generation.patch",
@@ -671,6 +671,78 @@
       "patch": "0138-power-supply-sm5703-charger-enable-input-current-regulation.patch",
       "commit": "a5c6093d9402dd88f96b2bd559be97a9e3fb7ce1",
       "changes": "unchanged"
+    },
+    {
+      "patch": "0139-power-supply-sm5703-fuelgauge-report-the-battery-every-30-s.patch",
+      "commit": "aa47858382ce8b77def5f20a00088639a86668d4",
+      "changes": "unchanged"
+    },
+    {
+      "patch": "0140-wifi-ath10k-offer-wowlan-on-sdio-when-the-firmware-has-the-wow-service.patch",
+      "commit": "0b99e13c8de5b42c241137b70bfa647dd649a687",
+      "changes": "unchanged"
+    },
+    {
+      "patch": "0141-wifi-ath10k-support-the-wowlan-any-trigger-and-offer-only-it-on-sdio.patch",
+      "commit": "10e6bbedc9b0c831a2dd3cf74aae86663a971a67",
+      "changes": "unchanged"
+    },
+    {
+      "patch": "0142-wifi-ath10k-recover-when-the-firmware-does-not-leave-wow.patch",
+      "commit": "8e81bc67ed1f7a90e3c94a831f12bb6777434c41",
+      "changes": "unchanged"
+    },
+    {
+      "patch": "0143-wifi-ath10k-disconnect-on-hardware-restart-for-qca9377-sdio.patch",
+      "commit": "7461a8e9b93ec0c4d6955e90e2b325161bdc7cb9",
+      "changes": "unchanged"
+    },
+    {
+      "patch": "0144-wifi-ath10k-abort-the-suspend-when-the-firmware-refuses-wow.patch",
+      "commit": "09329abfad3e99635f971ab4c3868c2797c8f29f",
+      "changes": "unchanged"
+    },
+    {
+      "patch": "0145-wifi-ath10k-add-the-dtim-policy-vdev-parameter.patch",
+      "commit": "13c87637d1ad6c2f343c654d8f8bfce779a4463f",
+      "changes": "unchanged"
+    },
+    {
+      "patch": "0146-wifi-ath10k-listen-to-fewer-beacons-in-wow.patch",
+      "commit": "92fb18fcdabeb9ea0986ed101cd589b9f01e82da",
+      "changes": "unchanged"
+    },
+    {
+      "patch": "0147-mmc-dw-mmc-exynos-use-the-extended-data-timeout-on-exynos7870.patch",
+      "commit": "9f5f7055bd07499433eedcf0d5e3dc8128be1a85",
+      "changes": "unchanged"
+    },
+    {
+      "patch": "0148-wifi-ath10k-set-offload-peers-for-qca9377-sdio.patch",
+      "commit": "54aafd22304e21722fa81905ef2a1b6de609451a",
+      "changes": "unchanged"
+    },
+    {
+      "patch": "0149-wifi-ath10k-offload-the-gtk-rekey-in-wow.patch",
+      "commit": "323c0ad850d05c4771772eef67392c2c9f8c9901",
+      "changes": "unchanged"
+    },
+    {
+      "patch": "0150-wifi-ath10k-report-a-missed-gtk-rekey-in-wow.patch",
+      "commit": "70676211b954eefc79ee71178c097bff96e43676",
+      "changes": "unchanged"
+    }
+  ],
+  "external_patches": [
+    {
+      "patch": "0151-drm-bridge-samsung-dsim-enable-exynos7870-vsync-flush.patch",
+      "source": "https://lore.kernel.org/all/20260809-exynos-dsim-fixes-v5-1-6e63dc6c238f@disroot.org/",
+      "changes": "Backported video-mode bit fix with local context and shortened comment; keep P580 PLL and handover logic."
+    },
+    {
+      "patch": "0152-phy-exynos5-usbdrd-bound-phy-config-array.patch",
+      "source": "https://lkml.iu.edu/2610.2/09493.html",
+      "changes": "Backported v3 size field, all 12 variant sizes and probe/xlate bounds to Linux 7.3.4."
     }
   ]
 }

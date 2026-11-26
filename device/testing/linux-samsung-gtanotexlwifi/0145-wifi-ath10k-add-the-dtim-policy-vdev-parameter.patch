@@ -1,0 +1,91 @@
+From 13c87637d1ad6c2f343c654d8f8bfce779a4463f Mon Sep 17 00:00:00 2001
+From: Alessandro Fontana <alessandro.fontana@pm.me>
+Date: Fri, 13 Nov 2026 14:00:17 +0100
+Subject: [PATCH] wifi: ath10k: add the DTIM policy vdev parameter
+
+The TLV firmware takes a DTIM policy per vdev: ignore the DTIM, wake at
+every DTIM (normal) or stick to it. Map the parameter, so that the
+driver can set it; the other WMI interfaces do not have it.
+
+Assisted-by: LLM
+Signed-off-by: Alessandro Fontana <alessandro.fontana@pm.me>
+---
+ drivers/net/wireless/ath/ath10k/wmi-tlv.c | 1 +
+ drivers/net/wireless/ath/ath10k/wmi.c     | 4 ++++
+ drivers/net/wireless/ath/ath10k/wmi.h     | 8 ++++++++
+ 3 files changed, 13 insertions(+)
+
+diff --git a/drivers/net/wireless/ath/ath10k/wmi-tlv.c b/drivers/net/wireless/ath/ath10k/wmi-tlv.c
+index b3805a9f70cc0..0a51ee5c92b80 100644
+--- a/drivers/net/wireless/ath/ath10k/wmi-tlv.c
++++ b/drivers/net/wireless/ath/ath10k/wmi-tlv.c
+@@ -4534,6 +4534,7 @@ static struct wmi_vdev_param_map wmi_tlv_vdev_param_map = {
+ 	.meru_vc = WMI_VDEV_PARAM_UNSUPPORTED,
+ 	.rx_decap_type = WMI_VDEV_PARAM_UNSUPPORTED,
+ 	.bw_nss_ratemask = WMI_VDEV_PARAM_UNSUPPORTED,
++	.dtim_policy = WMI_TLV_VDEV_PARAM_DTIM_POLICY,
+ };
+ 
+ static const struct wmi_ops wmi_tlv_ops = {
+diff --git a/drivers/net/wireless/ath/ath10k/wmi.c b/drivers/net/wireless/ath/ath10k/wmi.c
+index e57588c19c800..556ef58a3ed6d 100644
+--- a/drivers/net/wireless/ath/ath10k/wmi.c
++++ b/drivers/net/wireless/ath/ath10k/wmi.c
+@@ -832,6 +832,7 @@ static struct wmi_vdev_param_map wmi_vdev_param_map = {
+ 	.bw_nss_ratemask = WMI_VDEV_PARAM_UNSUPPORTED,
+ 	.disable_4addr_src_lrn = WMI_VDEV_PARAM_UNSUPPORTED,
+ 	.rtt_responder_role = WMI_VDEV_PARAM_UNSUPPORTED,
++	.dtim_policy = WMI_VDEV_PARAM_UNSUPPORTED,
+ };
+ 
+ /* 10.X WMI VDEV param map */
+@@ -909,6 +910,7 @@ static struct wmi_vdev_param_map wmi_10x_vdev_param_map = {
+ 	.bw_nss_ratemask = WMI_VDEV_PARAM_UNSUPPORTED,
+ 	.disable_4addr_src_lrn = WMI_VDEV_PARAM_UNSUPPORTED,
+ 	.rtt_responder_role = WMI_VDEV_PARAM_UNSUPPORTED,
++	.dtim_policy = WMI_VDEV_PARAM_UNSUPPORTED,
+ };
+ 
+ static struct wmi_vdev_param_map wmi_10_2_4_vdev_param_map = {
+@@ -985,6 +987,7 @@ static struct wmi_vdev_param_map wmi_10_2_4_vdev_param_map = {
+ 	.bw_nss_ratemask = WMI_VDEV_PARAM_UNSUPPORTED,
+ 	.disable_4addr_src_lrn = WMI_VDEV_PARAM_UNSUPPORTED,
+ 	.rtt_responder_role = WMI_VDEV_PARAM_UNSUPPORTED,
++	.dtim_policy = WMI_VDEV_PARAM_UNSUPPORTED,
+ };
+ 
+ static struct wmi_vdev_param_map wmi_10_4_vdev_param_map = {
+@@ -1064,6 +1067,7 @@ static struct wmi_vdev_param_map wmi_10_4_vdev_param_map = {
+ 	.dec_tsf = WMI_10_4_VDEV_PARAM_TSF_DECREMENT,
+ 	.disable_4addr_src_lrn = WMI_10_4_VDEV_PARAM_DISABLE_4_ADDR_SRC_LRN,
+ 	.rtt_responder_role = WMI_10_4_VDEV_PARAM_ENABLE_DISABLE_RTT_RESPONDER_ROLE,
++	.dtim_policy = WMI_VDEV_PARAM_UNSUPPORTED,
+ };
+ 
+ static struct wmi_pdev_param_map wmi_pdev_param_map = {
+diff --git a/drivers/net/wireless/ath/ath10k/wmi.h b/drivers/net/wireless/ath/ath10k/wmi.h
+index 7f50a1de6b978..eb5388f611d4b 100644
+--- a/drivers/net/wireless/ath/ath10k/wmi.h
++++ b/drivers/net/wireless/ath/ath10k/wmi.h
+@@ -5228,6 +5228,7 @@ struct wmi_vdev_param_map {
+ 	u32 dec_tsf;
+ 	u32 disable_4addr_src_lrn;
+ 	u32 rtt_responder_role;
++	u32 dtim_policy;
+ };
+ 
+ #define WMI_VDEV_PARAM_UNSUPPORTED 0
+@@ -6497,6 +6498,13 @@ enum wmi_10_2_peer_flags {
+ /* Maximum listen interval supported by hw in units of beacon interval */
+ #define ATH10K_MAX_HW_LISTEN_INTERVAL 5
+ 
++/* Values of the dtim_policy vdev parameter */
++enum wmi_dtim_policy {
++	WMI_DTIM_POLICY_IGNORE = 1,
++	WMI_DTIM_POLICY_NORMAL = 2,
++	WMI_DTIM_POLICY_STICK = 3,
++};
++
+ struct wmi_common_peer_assoc_complete_cmd {
+ 	struct wmi_mac_addr peer_macaddr;
+ 	__le32 vdev_id;
