@@ -2,7 +2,7 @@
 maintainer="halhadus <eneshakans45@proton.me>"
 pkgname=linux-samsung-gtanotexlwifi
 pkgver=7.3.4
-pkgrel=3
+pkgrel=4
 pkgdesc="Mainline-based kernel for Samsung Galaxy Tab A 10.1 with S Pen"
 arch="aarch64"
 _carch="arm64"
@@ -10,7 +10,7 @@ _flavor="samsung-gtanotexlwifi"
 url="https://github.com/Halhadus/p580-nura"
 license="GPL-2.0-only"
 options="!strip !check !tracedeps pmb:cross-native"
-makedepends="bc bison elfutils-dev flex openssl-dev pahole perl postmarketos-installkernel python3 zstd"
+makedepends="bc bison elfutils-dev flex linux-headers openssl-dev pahole perl postmarketos-installkernel python3 zstd"
 _config="config-samsung-gtanotexlwifi.aarch64"
 source="
 	linux-7.3.4.tar.xz::https://cdn.kernel.org/pub/linux/kernel/v7.x/linux-7.3.4.tar.xz
